@@ -1,0 +1,306 @@
+[
+    {
+        "id": "tutorial_001",
+        "title": "Rethinking What’s On Your Plate",
+        "image_name": "article_plate.png",
+        "duration": "5-7 min",
+        "category": "mindset_shift",
+        "type": "educational + reflective",
+        "difficulty": "beginner",
+        "steps": [
+            {
+                "step": 1,
+                "type": "hook",
+                "title": "The Comfortable Beginning",
+                "content": "Take a moment and think about your last meal. It was probably something familiar and comforting. Now ask yourself: why do I eat what I eat? Not what tastes good, but why this and not something else? Most people never question this because habits feel like choices."
+            },
+            {
+                "step": 2,
+                "type": "awareness",
+                "title": "Understanding Conditioning",
+                "content": "From childhood, food habits are taught, not chosen. Family traditions, culture, advertisements, and convenience shape what we eat. Over time, repetition becomes identity. But habits are learned, and anything learned can be unlearned."
+            },
+            {
+                "step": 3,
+                "type": "reality",
+                "title": "Seeing Without Filters",
+                "content": "Many foods come from systems we rarely see, like dairy farms or poultry industries. We see the final product, not the process. This is not about guilt, but awareness. You cannot make a conscious choice without seeing the full picture."
+            },
+            {
+                "step": 4,
+                "type": "reflection",
+                "title": "The Inner Conflict",
+                "content": "You might feel a conflict: caring about animals but still consuming them, or wanting health but choosing convenience. This is called cognitive dissonance. It is not a flaw, but a sign your mind is trying to align your values."
+            },
+            {
+                "step": 5,
+                "type": "insight",
+                "title": "Small Realizations",
+                "content": "Instead of thinking you must change everything, realize that milk is an option, not a necessity. Meat is replaceable, not essential. Taste is reproducible. Almost every flavor can be recreated without animal products."
+            },
+            {
+                "step": 6,
+                "type": "taste_logic",
+                "title": "Taste is Not the Enemy",
+                "content": "People eat food mainly because it tastes good. The real question is: can you keep the taste and change the source? Creaminess can come from cashews or coconut, umami from mushrooms, protein from lentils or tofu. You are not losing taste, just changing ingredients."
+            },
+            {
+                "step": 7,
+                "type": "reframe",
+                "title": "Redefining Normal",
+                "content": "Your current normal is based on repetition. If you eat plant-based meals for a few weeks, that becomes your new normal. Change does not feel forced once it becomes familiar."
+            },
+            {
+                "step": 8,
+                "type": "action_prep",
+                "title": "Try, Don’t Commit",
+                "content": "Change does not require commitment at first. Treat it like an experiment. Try one vegan meal a day, swap one ingredient, or cook one recipe. No pressure, just exploration."
+            },
+            {
+                "step": 9,
+                "type": "self_check",
+                "title": "Notice the Shift",
+                "content": "After trying, ask yourself: did it taste good? Was it difficult? Most people realize the change is easier than expected."
+            },
+            {
+                "step": 10,
+                "type": "identity",
+                "title": "Identity Shift",
+                "content": "Real change happens when your identity evolves. Instead of eating something out of habit, you start choosing based on your values. That is when change becomes natural."
+            },
+            {
+                "step": 11,
+                "type": "cta",
+                "title": "Take One Action",
+                "content": "Start small. Replace one meal, try one recipe, or explore a vegan version of your favorite dish. One step is enough to begin."
+            }
+        ],
+        "final_cta": {
+            "title": "Start Your First Change",
+            "actions": [
+                "Try a creamy vegan recipe",
+                "Convert your favorite dish using Taste Match",
+                "Explore beginner-friendly vegan meals"
+            ]
+        },
+        "tags": [
+            "mindset",
+            "beginner",
+            "vegan-awareness",
+            "behavior-change",
+            "food-psychology"
+        ]
+    },
+    {
+        "id": "tutorial_002",
+        "title": "Do We Really Need Milk?",
+        "image_name": "article_milk.png",
+        "duration": "3-5 min",
+        "category": "health + awareness",
+        "type": "logical + reflective",
+        "steps": [
+            {
+                "step": 1,
+                "type": "hook",
+                "title": "A Daily Habit",
+                "content": "Milk is part of daily life for many people. Tea, coffee, sweets. It feels essential. But have you ever asked why we depend on it?"
+            },
+            {
+                "step": 2,
+                "type": "belief",
+                "title": "The Common Belief",
+                "content": "We are told milk is necessary for calcium and strength. This belief is repeated so often that it feels like a fact."
+            },
+            {
+                "step": 3,
+                "type": "reality",
+                "title": "Looking Closer",
+                "content": "Many plant foods like sesame seeds, almonds, and leafy greens also contain calcium. Milk is one source, not the only one."
+            },
+            {
+                "step": 4,
+                "type": "reflection",
+                "title": "A Simple Question",
+                "content": "If nutrients can come from multiple sources, is milk a necessity or just a habit?"
+            },
+            {
+                "step": 5,
+                "type": "action",
+                "title": "Try It Yourself",
+                "content": "Replace milk with a plant-based alternative for 3 days. Observe how you feel."
+            }
+        ],
+        "final_cta": {
+            "title": "Explore Alternatives",
+            "actions": [
+                "Try oat milk recipes",
+                "Switch your tea to plant milk",
+                "Discover calcium-rich vegan foods"
+            ]
+        },
+        "tags": [
+            "milk",
+            "health",
+            "beginner"
+        ]
+    },
+    {
+        "id": "tutorial_003",
+        "title": "Where Do You Get Your Protein?",
+        "image_name": "article_protein.png",
+        "duration": "3-4 min",
+        "category": "myth_buster",
+        "type": "logical",
+        "steps": [
+            {
+                "step": 1,
+                "type": "hook",
+                "title": "The Classic Question",
+                "content": "When someone considers plant-based eating, the first question is always: where will you get protein?"
+            },
+            {
+                "step": 2,
+                "type": "belief",
+                "title": "The Assumption",
+                "content": "There is a belief that protein mainly comes from animal products."
+            },
+            {
+                "step": 3,
+                "type": "reality",
+                "title": "The Truth",
+                "content": "Lentils, chickpeas, tofu, beans, and nuts are all rich in protein. Many cultures have thrived on these foods for generations."
+            },
+            {
+                "step": 4,
+                "type": "reframe",
+                "title": "Shift Perspective",
+                "content": "Protein is not limited to one food category. It exists across many plant-based sources."
+            },
+            {
+                "step": 5,
+                "type": "action",
+                "title": "Try High Protein Meals",
+                "content": "Include one high-protein vegan meal in your day and see the difference."
+            }
+        ],
+        "final_cta": {
+            "title": "Build Strength the Plant Way",
+            "actions": [
+                "Explore high-protein vegan recipes",
+                "Track your daily protein intake",
+                "Try tofu or lentil-based dishes"
+            ]
+        },
+        "tags": [
+            "protein",
+            "fitness",
+            "myth"
+        ]
+    },
+    {
+        "id": "tutorial_004",
+        "title": "Is It Taste or Habit?",
+        "image_name": "article_habit.png",
+        "duration": "4-6 min",
+        "category": "psychology",
+        "type": "reflective",
+        "steps": [
+            {
+                "step": 1,
+                "type": "hook",
+                "title": "What You Like",
+                "content": "You might think you eat something because you like the taste. But is it really taste, or is it familiarity?"
+            },
+            {
+                "step": 2,
+                "type": "awareness",
+                "title": "The Role of Repetition",
+                "content": "Foods repeated over years become comfort foods. Your brain starts associating them with satisfaction."
+            },
+            {
+                "step": 3,
+                "type": "insight",
+                "title": "Taste Can Be Learned",
+                "content": "Just like you learned to like certain foods, you can learn new ones. Taste is adaptable."
+            },
+            {
+                "step": 4,
+                "type": "experiment",
+                "title": "Try a Swap",
+                "content": "Replace one familiar dish with a plant-based version. Notice if the difference is really about taste or just habit."
+            },
+            {
+                "step": 5,
+                "type": "reflection",
+                "title": "Observe Yourself",
+                "content": "After trying, ask yourself what actually felt different."
+            }
+        ],
+        "final_cta": {
+            "title": "Recreate Your Favorites",
+            "actions": [
+                "Convert your favorite dish",
+                "Try Taste Match feature",
+                "Explore vegan comfort food"
+            ]
+        },
+        "tags": [
+            "habit",
+            "taste",
+            "psychology"
+        ]
+    },
+    {
+        "id": "tutorial_005",
+        "title": "The 3-Day Change Challenge",
+        "image_name": "article_challenge.png",
+        "duration": "3 days",
+        "category": "challenge",
+        "type": "action-based",
+        "steps": [
+            {
+                "step": 1,
+                "type": "intro",
+                "title": "Start Small",
+                "content": "You don’t need to change everything at once. Start with a simple 3-day challenge."
+            },
+            {
+                "step": 2,
+                "type": "day1",
+                "title": "Day 1",
+                "content": "Replace one meal with a plant-based option."
+            },
+            {
+                "step": 3,
+                "type": "day2",
+                "title": "Day 2",
+                "content": "Replace dairy products with plant alternatives."
+            },
+            {
+                "step": 4,
+                "type": "day3",
+                "title": "Day 3",
+                "content": "Try cooking a full vegan recipe yourself."
+            },
+            {
+                "step": 5,
+                "type": "reflection",
+                "title": "Look Back",
+                "content": "After 3 days, reflect on how you feel physically and mentally."
+            }
+        ],
+        "final_cta": {
+            "title": "Continue the Journey",
+            "actions": [
+                "Explore more vegan recipes",
+                "Track your progress",
+                "Take a 7-day challenge"
+            ]
+        },
+        "tags": [
+            "challenge",
+            "beginner",
+            "action"
+        ]
+    }
+]

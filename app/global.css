@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom CSS variables for theme */
+:root {
+    --color-background: #ffffff;
+    --color-surface: #fafafa;
+    --color-text: #0f0f0f;
+    --color-text-muted: #6b7280;
+}
+
+.dark {
+    --color-background: #000000;
+    --color-surface: #0f0f0f;
+    --color-text: #ffffff;
+    --color-text-muted: #9ca3af;
+}

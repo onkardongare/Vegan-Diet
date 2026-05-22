@@ -1,0 +1,35 @@
+# Node
+node_modules
+npm-debug.log
+yarn-error.log
+
+# Git
+.git
+.gitignore
+
+# Expo
+.expo
+.expo-shared
+
+# Android build cache
+android/app/build
+android/app/.cxx
+android/build
+android/.gradle
+
+# iOS build
+ios/build
+ios/Pods
+
+# Backup folders (original large images)
+assets/fabrics_backup
+assets/threads_backup
+
+# Design/mockup files (not needed for build)
+screens_and_icons
+
+# Scripts
+scripts
+
+# Docs
+docs

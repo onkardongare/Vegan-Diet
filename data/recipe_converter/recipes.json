@@ -1,0 +1,1068 @@
+[
+    {
+        "id": "recipe_002",
+        "name": "Soya Chunk Biryani",
+        "non_veg_equivalent": "Chicken Biryani",
+        "cuisine": "Indian",
+        "meal_type": "Lunch/Dinner",
+        "prep_time": 20,
+        "cook_time": 30,
+        "servings": 2,
+        "ingredients": [
+            {
+                "name": "soya chunks",
+                "quantity": "1 cup",
+                "role": "protein"
+            },
+            {
+                "name": "basmati rice",
+                "quantity": "1.5 cups",
+                "role": "carb"
+            },
+            {
+                "name": "vegan yogurt (coconut or soy)",
+                "quantity": "1/2 cup",
+                "role": "marinade"
+            },
+            {
+                "name": "biryani masala",
+                "quantity": "2 tbsp",
+                "role": "spice"
+            },
+            {
+                "name": "mint and coriander",
+                "quantity": "1/2 cup",
+                "role": "aromatic"
+            },
+            {
+                "name": "oil",
+                "quantity": "2 tbsp",
+                "role": "fat"
+            }
+        ],
+        "steps": [
+            "Boil and squeeze soya chunks, then marinate in vegan yogurt and spices",
+            "Par-boil the basmati rice with whole spices",
+            "Layer the marinated soya and rice in a pot",
+            "Cook on low heat (Dum) for 15 minutes",
+            "Garnish with fried onions and serve"
+        ],
+        "taste_profile": {
+            "sweet": 0.2,
+            "sour": 0.4,
+            "salty": 0.6,
+            "umami": 0.8,
+            "spicy": 0.8,
+            "creamy": 0.3
+        },
+        "ingredient_taste_map": {
+            "soya chunks": [
+                "umami"
+            ],
+            "vegan yogurt": [
+                "sour"
+            ],
+            "biryani masala": [
+                "spicy"
+            ]
+        },
+        "nutrition": {
+            "calories": 450,
+            "protein": 22,
+            "carbs": 55,
+            "fat": 12
+        },
+        "tags": [
+            "high-protein",
+            "one-pot",
+            "festive",
+            "main-course"
+        ],
+        "conversion": {
+            "original_dish": "Chicken Biryani",
+            "replacements": {
+                "chicken": "soya chunks",
+                "dairy yogurt": "vegan yogurt",
+                "ghee": "oil"
+            }
+        }
+    },
+    {
+        "id": "recipe_003",
+        "name": "Kathal (Jackfruit) Rogan Josh",
+        "non_veg_equivalent": "Mutton Rogan Josh",
+        "cuisine": "Indian",
+        "meal_type": "Dinner",
+        "prep_time": 25,
+        "cook_time": 40,
+        "servings": 3,
+        "ingredients": [
+            {
+                "name": "raw jackfruit (kathal)",
+                "quantity": "300g",
+                "role": "meat-substitute"
+            },
+            {
+                "name": "tomato puree",
+                "quantity": "1 cup",
+                "role": "base"
+            },
+            {
+                "name": "fennel powder",
+                "quantity": "1 tbsp",
+                "role": "flavor"
+            },
+            {
+                "name": "dry ginger powder",
+                "quantity": "1 tsp",
+                "role": "flavor"
+            },
+            {
+                "name": "kashmiri red chili",
+                "quantity": "2 tsp",
+                "role": "color/spice"
+            },
+            {
+                "name": "mustard oil",
+                "quantity": "3 tbsp",
+                "role": "fat"
+            }
+        ],
+        "steps": [
+            "Deep fry or sauté jackfruit pieces until golden",
+            "Heat mustard oil and add whole spices and tomato puree",
+            "Add fennel, ginger powder, and chili powder",
+            "Add jackfruit and water; pressure cook until tender",
+            "Serve with steamed rice or roti"
+        ],
+        "taste_profile": {
+            "sweet": 0.1,
+            "sour": 0.5,
+            "salty": 0.6,
+            "umami": 0.9,
+            "spicy": 0.7,
+            "creamy": 0.2
+        },
+        "ingredient_taste_map": {
+            "jackfruit": [
+                "umami",
+                "meaty"
+            ],
+            "mustard oil": [
+                "pungent"
+            ],
+            "kashmiri chili": [
+                "spicy"
+            ]
+        },
+        "nutrition": {
+            "calories": 280,
+            "protein": 6,
+            "carbs": 30,
+            "fat": 15
+        },
+        "tags": [
+            "meaty-texture",
+            "spicy",
+            "north-indian",
+            "traditional"
+        ],
+        "conversion": {
+            "original_dish": "Mutton Rogan Josh",
+            "replacements": {
+                "mutton": "raw jackfruit",
+                "ghee": "mustard oil"
+            }
+        }
+    },
+    {
+        "id": "recipe_004",
+        "name": "Tofu Tikka Masala",
+        "non_veg_equivalent": "Paneer Tikka Masala",
+        "cuisine": "Indian",
+        "meal_type": "Dinner",
+        "prep_time": 15,
+        "cook_time": 25,
+        "servings": 2,
+        "ingredients": [
+            {
+                "name": "firm tofu",
+                "quantity": "250g",
+                "role": "protein"
+            },
+            {
+                "name": "cashew paste",
+                "quantity": "1/4 cup",
+                "role": "creaminess"
+            },
+            {
+                "name": "bell peppers",
+                "quantity": "1 medium",
+                "role": "veg"
+            },
+            {
+                "name": "onion-tomato gravy",
+                "quantity": "1 cup",
+                "role": "base"
+            },
+            {
+                "name": "tikka masala spice",
+                "quantity": "1.5 tsp",
+                "role": "spice"
+            }
+        ],
+        "steps": [
+            "Grill or pan-fry tofu cubes and peppers",
+            "Cook the gravy with tikka masala spices",
+            "Stir in cashew paste for a rich texture",
+            "Add grilled tofu and simmer for 5 minutes",
+            "Garnish with coriander"
+        ],
+        "taste_profile": {
+            "sweet": 0.3,
+            "sour": 0.4,
+            "salty": 0.6,
+            "umami": 0.8,
+            "spicy": 0.7,
+            "creamy": 0.9
+        },
+        "ingredient_taste_map": {
+            "tofu": [
+                "umami"
+            ],
+            "cashew": [
+                "creamy"
+            ],
+            "peppers": [
+                "sweet"
+            ]
+        },
+        "nutrition": {
+            "calories": 310,
+            "protein": 19,
+            "carbs": 18,
+            "fat": 17
+        },
+        "tags": [
+            "high-protein",
+            "creamy",
+            "restaurant-style"
+        ],
+        "conversion": {
+            "original_dish": "Paneer Tikka Masala",
+            "replacements": {
+                "paneer": "tofu",
+                "cream": "cashew paste"
+            }
+        }
+    },
+    {
+        "id": "recipe_005",
+        "name": "Soya Keema Matar",
+        "non_veg_equivalent": "Mutton Keema Matar",
+        "cuisine": "Indian",
+        "meal_type": "Lunch/Dinner",
+        "prep_time": 10,
+        "cook_time": 20,
+        "servings": 3,
+        "ingredients": [
+            {
+                "name": "minced soya granules",
+                "quantity": "1.5 cups",
+                "role": "protein"
+            },
+            {
+                "name": "green peas",
+                "quantity": "1/2 cup",
+                "role": "vegetable"
+            },
+            {
+                "name": "onions and garlic",
+                "quantity": "1/2 cup",
+                "role": "aromatics"
+            },
+            {
+                "name": "oil",
+                "quantity": "2 tbsp",
+                "role": "fat"
+            },
+            {
+                "name": "garam masala",
+                "quantity": "1 tsp",
+                "role": "spice"
+            }
+        ],
+        "steps": [
+            "Soak soya granules in hot water and drain",
+            "Sauté onions, garlic, and ginger until brown",
+            "Add soya, peas, and spices",
+            "Cook for 15 minutes adding little water if needed",
+            "Serve with pav or roti"
+        ],
+        "taste_profile": {
+            "sweet": 0.2,
+            "sour": 0.3,
+            "salty": 0.7,
+            "umami": 0.9,
+            "spicy": 0.8,
+            "creamy": 0.1
+        },
+        "ingredient_taste_map": {
+            "soya granules": [
+                "umami"
+            ],
+            "garlic": [
+                "pungent"
+            ]
+        },
+        "nutrition": {
+            "calories": 250,
+            "protein": 24,
+            "carbs": 20,
+            "fat": 9
+        },
+        "tags": [
+            "high-protein",
+            "quick-meal",
+            "meaty-texture"
+        ],
+        "conversion": {
+            "original_dish": "Mutton Keema",
+            "replacements": {
+                "minced mutton": "soya granules",
+                "butter": "oil"
+            }
+        }
+    },
+    {
+        "id": "recipe_006",
+        "name": "Mushroom Galouti Kebab",
+        "non_veg_equivalent": "Meat Galouti Kebab",
+        "cuisine": "Indian (Awadhi)",
+        "meal_type": "Snack/Appetizer",
+        "prep_time": 30,
+        "cook_time": 15,
+        "servings": 4,
+        "ingredients": [
+            {
+                "name": "finely chopped mushrooms",
+                "quantity": "500g",
+                "role": "base"
+            },
+            {
+                "name": "roasted gram flour (besan)",
+                "quantity": "3 tbsp",
+                "role": "binder"
+            },
+            {
+                "name": "cashew paste",
+                "quantity": "2 tbsp",
+                "role": "fat/texture"
+            },
+            {
+                "name": "galouti masala",
+                "quantity": "1 tbsp",
+                "role": "spice"
+            },
+            {
+                "name": "oil",
+                "quantity": "2 tbsp",
+                "role": "frying"
+            }
+        ],
+        "steps": [
+            "Sauté mushrooms until all moisture evaporates",
+            "Mix mushrooms with gram flour, cashew paste, and spices",
+            "Form into small flat patties",
+            "Pan-fry in oil until golden brown on both sides",
+            "Serve with mint chutney"
+        ],
+        "taste_profile": {
+            "sweet": 0.2,
+            "sour": 0.1,
+            "salty": 0.6,
+            "umami": 1.0,
+            "spicy": 0.6,
+            "creamy": 0.5
+        },
+        "ingredient_taste_map": {
+            "mushrooms": [
+                "umami"
+            ],
+            "cashew": [
+                "sweet",
+                "fatty"
+            ]
+        },
+        "nutrition": {
+            "calories": 180,
+            "protein": 8,
+            "carbs": 12,
+            "fat": 11
+        },
+        "tags": [
+            "gourmet",
+            "appetizer",
+            "soft-texture"
+        ],
+        "conversion": {
+            "original_dish": "Meat Galouti Kebab",
+            "replacements": {
+                "minced meat": "mushrooms",
+                "ghee": "cashew paste/oil"
+            }
+        }
+    },
+    {
+        "id": "recipe_007",
+        "name": "Palak Tofu",
+        "non_veg_equivalent": "Palak Paneer",
+        "cuisine": "Indian",
+        "meal_type": "Lunch",
+        "prep_time": 15,
+        "cook_time": 20,
+        "servings": 2,
+        "ingredients": [
+            {
+                "name": "spinach (palak)",
+                "quantity": "250g",
+                "role": "base"
+            },
+            {
+                "name": "tofu cubes",
+                "quantity": "150g",
+                "role": "protein"
+            },
+            {
+                "name": "garlic",
+                "quantity": "5 cloves",
+                "role": "flavor"
+            },
+            {
+                "name": "oil",
+                "quantity": "1 tbsp",
+                "role": "fat"
+            }
+        ],
+        "steps": [
+            "Blanch spinach and blend into a smooth puree",
+            "Sauté garlic and green chilies in oil",
+            "Add spinach puree and salt",
+            "Add tofu cubes and simmer for 5 minutes",
+            "Finish with a squeeze of lemon"
+        ],
+        "taste_profile": {
+            "sweet": 0.1,
+            "sour": 0.3,
+            "salty": 0.6,
+            "umami": 0.7,
+            "spicy": 0.5,
+            "creamy": 0.4
+        },
+        "ingredient_taste_map": {
+            "spinach": [
+                "bitter",
+                "earthy"
+            ],
+            "tofu": [
+                "umami"
+            ]
+        },
+        "nutrition": {
+            "calories": 195,
+            "protein": 14,
+            "carbs": 10,
+            "fat": 12
+        },
+        "tags": [
+            "healthy",
+            "iron-rich",
+            "standard-meal"
+        ],
+        "conversion": {
+            "original_dish": "Palak Paneer",
+            "replacements": {
+                "paneer": "tofu",
+                "cream/butter": "omit or use oil"
+            }
+        }
+    },
+    {
+        "id": "recipe_008",
+        "name": "Soya Chaap Masala",
+        "non_veg_equivalent": "Meat Chaap Curry",
+        "cuisine": "North Indian",
+        "meal_type": "Dinner",
+        "prep_time": 20,
+        "cook_time": 30,
+        "servings": 3,
+        "ingredients": [
+            {
+                "name": "soy chaap sticks",
+                "quantity": "4-5",
+                "role": "protein"
+            },
+            {
+                "name": "tomato-onion puree",
+                "quantity": "1.5 cups",
+                "role": "gravy"
+            },
+            {
+                "name": "cashew cream",
+                "quantity": "2 tbsp",
+                "role": "richness"
+            },
+            {
+                "name": "oil",
+                "quantity": "2 tbsp",
+                "role": "fat"
+            }
+        ],
+        "steps": [
+            "Cut soya chaap into pieces and shallow fry",
+            "Prepare a spicy gravy with onions and tomatoes",
+            "Add the chaap pieces and simmer in the gravy",
+            "Stir in cashew cream at the end",
+            "Serve with naan or tandoori roti"
+        ],
+        "taste_profile": {
+            "sweet": 0.2,
+            "sour": 0.4,
+            "salty": 0.6,
+            "umami": 0.9,
+            "spicy": 0.8,
+            "creamy": 0.7
+        },
+        "nutrition": {
+            "calories": 320,
+            "protein": 20,
+            "carbs": 22,
+            "fat": 16
+        },
+        "tags": [
+            "high-protein",
+            "restaurant-style",
+            "meaty"
+        ],
+        "conversion": {
+            "original_dish": "Meat Chaap",
+            "replacements": {
+                "meat chaap": "soy chaap",
+                "cream": "cashew cream"
+            }
+        }
+    },
+    {
+        "id": "recipe_009",
+        "name": "Tofu Malai Kofta",
+        "non_veg_equivalent": "Paneer Malai Kofta",
+        "cuisine": "Indian",
+        "meal_type": "Dinner",
+        "prep_time": 30,
+        "cook_time": 25,
+        "servings": 3,
+        "ingredients": [
+            {
+                "name": "mashed tofu and potato",
+                "quantity": "1 cup each",
+                "role": "kofta base"
+            },
+            {
+                "name": "cashew paste",
+                "quantity": "1/2 cup",
+                "role": "creamy gravy"
+            },
+            {
+                "name": "cornstarch",
+                "quantity": "2 tbsp",
+                "role": "binder"
+            },
+            {
+                "name": "oil",
+                "quantity": "for frying",
+                "role": "fat"
+            }
+        ],
+        "steps": [
+            "Mix tofu, potato, and cornstarch; form into balls and fry",
+            "Cook a mild white gravy using cashew paste and melon seeds",
+            "Season with cardamom and white pepper",
+            "Place fried koftas in gravy just before serving"
+        ],
+        "taste_profile": {
+            "sweet": 0.5,
+            "sour": 0.1,
+            "salty": 0.5,
+            "umami": 0.7,
+            "spicy": 0.3,
+            "creamy": 1.0
+        },
+        "nutrition": {
+            "calories": 380,
+            "protein": 12,
+            "carbs": 35,
+            "fat": 22
+        },
+        "tags": [
+            "creamy",
+            "rich",
+            "festive"
+        ],
+        "conversion": {
+            "original_dish": "Paneer Malai Kofta",
+            "replacements": {
+                "paneer": "tofu",
+                "cream": "cashew paste",
+                "butter": "oil"
+            }
+        }
+    },
+    {
+        "id": "recipe_010",
+        "name": "Tandoori Soya Tikka",
+        "non_veg_equivalent": "Chicken Tikka",
+        "cuisine": "Indian",
+        "meal_type": "Snack",
+        "prep_time": 40,
+        "cook_time": 15,
+        "servings": 2,
+        "ingredients": [
+            {
+                "name": "soya chunks (large)",
+                "quantity": "1 cup",
+                "role": "protein"
+            },
+            {
+                "name": "vegan yogurt",
+                "quantity": "1/2 cup",
+                "role": "marinade"
+            },
+            {
+                "name": "ginger-garlic paste",
+                "quantity": "1 tbsp",
+                "role": "flavor"
+            },
+            {
+                "name": "tandoori masala",
+                "quantity": "1.5 tbsp",
+                "role": "spice"
+            }
+        ],
+        "steps": [
+            "Marinate soaked soya chunks in vegan yogurt and spices for 30 mins",
+            "Skewer the chunks and grill in an oven or pan",
+            "Baste with oil occasionally until charred",
+            "Serve with onion rings and lemon"
+        ],
+        "taste_profile": {
+            "sweet": 0.1,
+            "sour": 0.4,
+            "salty": 0.6,
+            "umami": 0.8,
+            "spicy": 0.9,
+            "creamy": 0.3
+        },
+        "nutrition": {
+            "calories": 210,
+            "protein": 18,
+            "carbs": 12,
+            "fat": 8
+        },
+        "tags": [
+            "high-protein",
+            "smoky",
+            "grill"
+        ],
+        "conversion": {
+            "original_dish": "Chicken Tikka",
+            "replacements": {
+                "chicken": "soya chunks",
+                "yogurt": "vegan yogurt"
+            }
+        }
+    },
+    {
+        "id": "recipe_011",
+        "name": "Tofu Kadai",
+        "non_veg_equivalent": "Kadai Paneer",
+        "cuisine": "Indian",
+        "meal_type": "Dinner",
+        "prep_time": 15,
+        "cook_time": 20,
+        "servings": 2,
+        "ingredients": [
+            {
+                "name": "firm tofu",
+                "quantity": "200g",
+                "role": "protein"
+            },
+            {
+                "name": "capsicum",
+                "quantity": "1 large",
+                "role": "veg"
+            },
+            {
+                "name": "kadai masala (freshly ground)",
+                "quantity": "2 tbsp",
+                "role": "spice"
+            },
+            {
+                "name": "tomato gravy",
+                "quantity": "1/2 cup",
+                "role": "base"
+            }
+        ],
+        "steps": [
+            "Sauté capsicum and tofu in a wok (kadai)",
+            "Add freshly ground kadai spices and tomato gravy",
+            "Cook on high heat for 10 minutes",
+            "Garnish with ginger juliennes"
+        ],
+        "taste_profile": {
+            "sweet": 0.2,
+            "sour": 0.5,
+            "salty": 0.6,
+            "umami": 0.8,
+            "spicy": 0.8,
+            "creamy": 0.2
+        },
+        "nutrition": {
+            "calories": 260,
+            "protein": 16,
+            "carbs": 15,
+            "fat": 14
+        },
+        "tags": [
+            "spicy",
+            "aromatic",
+            "restaurant-style"
+        ],
+        "conversion": {
+            "original_dish": "Kadai Paneer",
+            "replacements": {
+                "paneer": "tofu",
+                "butter": "oil"
+            }
+        }
+    },
+    {
+        "id": "recipe_012",
+        "name": "Soya Chunk 65",
+        "non_veg_equivalent": "Chicken 65",
+        "cuisine": "South Indian",
+        "meal_type": "Snack",
+        "prep_time": 15,
+        "cook_time": 15,
+        "servings": 3,
+        "ingredients": [
+            {
+                "name": "soya chunks",
+                "quantity": "1.5 cups",
+                "role": "protein"
+            },
+            {
+                "name": "rice flour & cornstarch",
+                "quantity": "1/4 cup each",
+                "role": "crispy coating"
+            },
+            {
+                "name": "curry leaves",
+                "quantity": "10-12",
+                "role": "aromatic"
+            },
+            {
+                "name": "red chili paste",
+                "quantity": "1 tbsp",
+                "role": "spice"
+            }
+        ],
+        "steps": [
+            "Coat boiled soya chunks in flour, starch, and chili paste",
+            "Deep fry until very crispy",
+            "Temper with mustard seeds and curry leaves in a little oil",
+            "Serve hot with lemon wedges"
+        ],
+        "taste_profile": {
+            "sweet": 0.1,
+            "sour": 0.2,
+            "salty": 0.7,
+            "umami": 0.9,
+            "spicy": 1.0,
+            "creamy": 0.0
+        },
+        "nutrition": {
+            "calories": 290,
+            "protein": 22,
+            "carbs": 25,
+            "fat": 12
+        },
+        "tags": [
+            "crispy",
+            "spicy",
+            "street-food"
+        ],
+        "conversion": {
+            "original_dish": "Chicken 65",
+            "replacements": {
+                "chicken": "soya chunks",
+                "egg (in coating)": "cornstarch slurry"
+            }
+        }
+    },
+    {
+        "id": "recipe_013",
+        "name": "Mushroom Rogan Josh",
+        "non_veg_equivalent": "Mutton Rogan Josh",
+        "cuisine": "Indian",
+        "meal_type": "Dinner",
+        "prep_time": 10,
+        "cook_time": 25,
+        "servings": 2,
+        "ingredients": [
+            {
+                "name": "button mushrooms",
+                "quantity": "250g",
+                "role": "protein"
+            },
+            {
+                "name": "rogan josh spices",
+                "quantity": "2 tbsp",
+                "role": "spice"
+            },
+            {
+                "name": "mustard oil",
+                "quantity": "2 tbsp",
+                "role": "fat"
+            },
+            {
+                "name": "tomato base",
+                "quantity": "1/2 cup",
+                "role": "gravy"
+            }
+        ],
+        "steps": [
+            "Sauté mushrooms until they shrink",
+            "Add mustard oil and traditional spices",
+            "Simmer in tomato gravy until oil separates",
+            "Serve with naan"
+        ],
+        "taste_profile": {
+            "sweet": 0.1,
+            "sour": 0.4,
+            "salty": 0.6,
+            "umami": 0.9,
+            "spicy": 0.8,
+            "creamy": 0.2
+        },
+        "nutrition": {
+            "calories": 220,
+            "protein": 7,
+            "carbs": 15,
+            "fat": 14
+        },
+        "tags": [
+            "earthy",
+            "rich",
+            "traditional"
+        ],
+        "conversion": {
+            "original_dish": "Mutton Rogan Josh",
+            "replacements": {
+                "mutton": "mushrooms",
+                "ghee": "mustard oil"
+            }
+        }
+    },
+    {
+        "id": "recipe_014",
+        "name": "Tofu Bhurji",
+        "non_veg_equivalent": "Egg/Paneer Bhurji",
+        "cuisine": "Indian",
+        "meal_type": "Breakfast",
+        "prep_time": 5,
+        "cook_time": 10,
+        "servings": 2,
+        "ingredients": [
+            {
+                "name": "crumbled tofu",
+                "quantity": "200g",
+                "role": "protein"
+            },
+            {
+                "name": "onions & tomatoes",
+                "quantity": "1/2 cup",
+                "role": "base"
+            },
+            {
+                "name": "turmeric & green chili",
+                "quantity": "1 tsp each",
+                "role": "spice"
+            },
+            {
+                "name": "oil",
+                "quantity": "1 tbsp",
+                "role": "fat"
+            }
+        ],
+        "steps": [
+            "Sauté onions and tomatoes in oil",
+            "Add crumbled tofu and spices",
+            "Scramble for 5-7 minutes",
+            "Garnish with fresh coriander"
+        ],
+        "taste_profile": {
+            "sweet": 0.1,
+            "sour": 0.3,
+            "salty": 0.6,
+            "umami": 0.8,
+            "spicy": 0.6,
+            "creamy": 0.4
+        },
+        "nutrition": {
+            "calories": 180,
+            "protein": 16,
+            "carbs": 8,
+            "fat": 10
+        },
+        "tags": [
+            "quick",
+            "breakfast",
+            "high-protein"
+        ],
+        "conversion": {
+            "original_dish": "Egg/Paneer Bhurji",
+            "replacements": {
+                "egg/paneer": "crumbled tofu",
+                "butter": "oil"
+            }
+        }
+    },
+    {
+        "id": "recipe_015",
+        "name": "Jackfruit (Kathal) Curry",
+        "non_veg_equivalent": "Meat Curry",
+        "cuisine": "Indian",
+        "meal_type": "Lunch/Dinner",
+        "prep_time": 20,
+        "cook_time": 30,
+        "servings": 3,
+        "ingredients": [
+            {
+                "name": "raw jackfruit",
+                "quantity": "300g",
+                "role": "meat-substitute"
+            },
+            {
+                "name": "thick onion gravy",
+                "quantity": "1 cup",
+                "role": "base"
+            },
+            {
+                "name": "whole spices",
+                "quantity": "1 tbsp",
+                "role": "aromatic"
+            },
+            {
+                "name": "mustard oil",
+                "quantity": "2 tbsp",
+                "role": "fat"
+            }
+        ],
+        "steps": [
+            "Boil jackfruit with turmeric",
+            "Prepare a dark onion-based gravy",
+            "Add jackfruit and slow cook until the fibers absorb the gravy",
+            "Serve with hot rotis"
+        ],
+        "taste_profile": {
+            "sweet": 0.2,
+            "sour": 0.3,
+            "salty": 0.7,
+            "umami": 1.0,
+            "spicy": 0.8,
+            "creamy": 0.1
+        },
+        "nutrition": {
+            "calories": 240,
+            "protein": 5,
+            "carbs": 28,
+            "fat": 12
+        },
+        "tags": [
+            "fiber-rich",
+            "meaty",
+            "home-style"
+        ],
+        "conversion": {
+            "original_dish": "Meat Curry",
+            "replacements": {
+                "meat": "raw jackfruit",
+                "ghee": "mustard oil"
+            }
+        }
+    },
+    {
+        "id": "recipe_016",
+        "name": "Soya Chunk Keema Pav",
+        "non_veg_equivalent": "Mutton Keema Pav",
+        "cuisine": "Indian (Mumbai Street Food)",
+        "meal_type": "Lunch/Snack",
+        "prep_time": 15,
+        "cook_time": 20,
+        "servings": 2,
+        "ingredients": [
+            {
+                "name": "fine soya granules",
+                "quantity": "1 cup",
+                "role": "protein"
+            },
+            {
+                "name": "pav (vegan bread)",
+                "quantity": "4",
+                "role": "carb"
+            },
+            {
+                "name": "pav bhaji masala",
+                "quantity": "1 tbsp",
+                "role": "spice"
+            },
+            {
+                "name": "oil",
+                "quantity": "2 tbsp",
+                "role": "fat"
+            }
+        ],
+        "steps": [
+            "Cook soya granules with a spicy onion-tomato masala",
+            "Add peas and pav bhaji masala for tang",
+            "Toast pav with oil instead of butter",
+            "Serve with onions and lemon"
+        ],
+        "taste_profile": {
+            "sweet": 0.2,
+            "sour": 0.4,
+            "salty": 0.7,
+            "umami": 0.9,
+            "spicy": 0.8,
+            "creamy": 0.2
+        },
+        "nutrition": {
+            "calories": 350,
+            "protein": 24,
+            "carbs": 40,
+            "fat": 10
+        },
+        "tags": [
+            "street-food",
+            "high-protein",
+            "mumbai-special"
+        ],
+        "conversion": {
+            "original_dish": "Mutton Keema Pav",
+            "replacements": {
+                "mutton keema": "soya granules",
+                "butter": "oil"
+            }
+        }
+    }
+]
