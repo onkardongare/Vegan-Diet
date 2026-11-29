@@ -1,280 +1,196 @@
-// src/screens/DietScreen.tsx
-// Smart Kitchen - Comprehensive Diet & Nutrition Screen
-
-import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
-import {
-  ScrollView,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
-} from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { DietQuickActions } from '../../components/ui/DietQuickActions';
-import { IngredientGenerator } from '../../components/ui/IngredientGenerator';
-import { MealGenerator } from '../../components/ui/MealGenerator';
-import { NutritionCard } from '../../components/ui/NutritionCard';
-import { ProfileButton } from '../../components/ui/ProfileButton';
-import { RecommendedRecipes } from '../../components/ui/RecommendedRecipes';
-import { SmartSearchBar } from '../../components/ui/SmartSearchBar';
-import { UserProfileForm } from '../../components/ui/UserProfileForm';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { mealFonts, mealRadius, mealSpace } from '../../constants/mealStyle';
+import { PlanDatePicker } from '../../components/ui/PlanDatePicker';
+import { getRecipe, mealSlots, type MealRecipe } from '../../data/mealCatalog';
+import { useMealLibrary } from '../../hooks/useMealLibrary';
 import { useThemeColors } from '../../hooks/useThemeColors';
+import { removePlannedMeal, type MealSlot } from '../../store/services/mealLibrary';
+import { formatMealDate, isMealDate, localDateKey } from '../../utils/mealDate';
 
-type QuickAction = {
-  id: string;
-  icon: string;
-  title: string;
-  subtitle: string;
-  color: string;
-};
+function DayIngredients({ meals }: { meals: { slot: MealSlot; recipe: MealRecipe }[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const { colors } = useThemeColors();
+  return (
+    <View style={[styles.day, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Ingredients for this day"
+        accessibilityState={{ expanded }}
+        onPress={() => setExpanded(open => !open)}
+        style={styles.ingredientsToggle}
+      >
+        <Text style={[styles.recipe, { color: colors.action }]}>Ingredients for this day</Text>
+        <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={colors.action} />
+      </Pressable>
+      {expanded && (
+        <View style={styles.ingredientsList}>
+          <Text style={[styles.body, { color: colors.text.secondary }]}>Quantities are for each recipe as written.</Text>
+          {meals.map(({ slot, recipe }) => {
+            const ingredients = recipe.ingredients?.filter(ingredient => ingredient.name?.trim()) ?? [];
+            return (
+              <View key={slot} style={styles.ingredientGroup}>
+                <Text accessibilityRole="header" style={[styles.slotName, { color: colors.text.primary }]}>{slot} · {recipe.name}</Text>
+                {Number.isFinite(recipe.servings) && recipe.servings > 0 && (
+                  <Text style={[styles.body, { color: colors.text.secondary }]}>Serves {recipe.servings}</Text>
+                )}
+                {ingredients.length > 0 ? ingredients.map((ingredient, index) => (
+                  <Text key={index} style={[styles.body, { color: colors.text.primary }]}>
+                    {[ingredient.quantity, ingredient.name].filter(Boolean).join(' ')}
+                  </Text>
+                )) : <Text style={[styles.body, { color: colors.text.secondary }]}>Ingredients are unavailable for this recipe.</Text>}
+              </View>
+            );
+          })}
+        </View>
+      )}
+    </View>
+  );
+}
 
-type Recipe = {
-  id: string;
-  title: string;
-  time: string;
-  calories: string;
-  protein: string;
-  symbol: string;
-  tags: string[];
-};
+export default function PlanScreen() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{ date?: string }>();
+  const date = typeof params.date === 'string' && isMealDate(params.date) ? params.date : localDateKey();
+  const { plan, ready, error, retry } = useMealLibrary();
+  const { colors } = useThemeColors();
+  const [removing, setRemoving] = useState<string | null>(null);
+  const otherDates = [...new Set(plan.map(meal => meal.date))].filter(day => day !== date).sort();
 
-export default function DietScreen() {
-  const { colors, effectiveMode } = useThemeColors();
-  const insets = useSafeAreaInsets();
-  const tabBarClearance = insets.bottom + 92;
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedChip, setSelectedChip] = useState('all');
-  const [showProfileModal, setShowProfileModal] = useState(false);
-  const [nutritionData, setNutritionData] = useState({
-    calories: { current: 1450, target: 2000 },
-    protein: { current: 52, target: 80 },
-    carbs: { current: 180, target: 300 },
-    fats: { current: 45, target: 65 }
+  const daySlots = mealSlots.map(slot => {
+    const entry = plan.find(meal => meal.date === date && meal.slot === slot);
+    return { slot, entry, recipe: entry && getRecipe(entry.recipeId) };
   });
+  const knownMeals = daySlots.flatMap(({ slot, recipe }) => recipe ? [{ slot, recipe }] : []);
 
-  const quickActions: QuickAction[] = [
-    {
-      id: 'meal-plan',
-      icon: 'restaurant-outline',
-      title: 'Generate Meal Plan',
-      subtitle: 'AI-powered weekly menu',
-      color: '#22C55E',
-    },
-    {
-      id: 'ingredients',
-      icon: 'basket-outline',
-      title: 'Cook With Ingredients',
-      subtitle: 'Use what you have',
-      color: '#3B82F6',
-    },
-    {
-      id: 'protein',
-      icon: 'barbell-outline',
-      title: 'High Protein',
-      subtitle: 'Boost your protein intake',
-      color: '#F59E0B',
-    },
-    {
-      id: 'nutrition',
-      icon: 'pie-chart-outline',
-      title: 'Track Nutrition',
-      subtitle: 'Monitor your macros',
-      color: '#8B5CF6',
-    },
-  ];
+  function browse(slot: MealSlot) {
+    router.navigate({ pathname: '/(tabs)', params: { date, slot } });
+  }
 
-  const handleNutritionUpdate = (type: string, amount: number) => {
-    setNutritionData(prev => ({
-      ...prev,
-      [type]: {
-        ...prev[type as keyof typeof prev],
-        current: prev[type as keyof typeof prev].current + amount
-      }
-    }));
-  };
-
-  const handleProfileUpdate = (profile: any) => {
-    console.log('Profile updated:', profile);
-    // Here you would calculate nutrition needs based on profile
-    // and update the nutritionData state
-  };
-
-  const recommendedRecipes: Recipe[] = [
-    {
-      id: '1',
-      title: 'Protein-Rich Dal Tadka',
-      time: '25 min',
-      calories: '320 cal',
-      protein: '18g',
-      symbol: '🍲',
-      tags: ['High Protein', 'Indian'],
-    },
-    {
-      id: '2',
-      title: 'Quick Chickpea Salad',
-      time: '10 min',
-      calories: '280 cal',
-      protein: '12g',
-      symbol: '🥗',
-      tags: ['Quick', 'High Protein'],
-    },
-    {
-      id: '3',
-      title: 'Budget Veggie Stir Fry',
-      time: '15 min',
-      calories: '220 cal',
-      protein: '8g',
-      symbol: '🥦',
-      tags: ['Budget', 'Quick'],
-    },
-  ];
+  async function remove(slot: MealSlot, recipeId: string) {
+    setRemoving(`${date}/${slot}`);
+    try {
+      await removePlannedMeal(date, slot, recipeId);
+    } catch {
+      Alert.alert('Couldn’t remove meal', 'Open this date again and retry.');
+    } finally {
+      setRemoving(null);
+    }
+  }
 
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right']}>
-      <StatusBar barStyle={effectiveMode === 'dark' ? 'light-content' : 'dark-content'} />
-      
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: tabBarClearance },
-        ]}
-        stickyHeaderIndices={[0]}
-        showsVerticalScrollIndicator={false}
-      >
-        <View
-          style={[
-            styles.stickyHeader,
-            {
-              backgroundColor: colors.background,
-              paddingTop: insets.top,
-            },
-          ]}
-        >
-          <SmartSearchBar 
-            onSearch={(query) => setSearchQuery(query)}
-            onChipSelect={(chipId) => setSelectedChip(chipId)}
-            selectedChip={selectedChip}
-          />
-        </View>
-
-        <View style={styles.nutritionSection}>
-          <View style={styles.nutritionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>Daily Nutrition Goals</Text>
-            <ProfileButton onPress={() => setShowProfileModal(true)} />
+    <SafeAreaView edges={['top', 'left', 'right']} style={[styles.screen, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text accessibilityRole="header" style={[styles.title, { color: colors.text.primary }]}>Meal plan</Text>
+        <PlanDatePicker date={date} onChange={day => router.setParams({ date: day })} />
+        {error ? (
+          <View>
+            <Text accessibilityRole="alert" style={[styles.body, { color: colors.text.primary }]}>{error}</Text>
+            <Pressable accessibilityRole="button" onPress={retry} style={styles.action}>
+              <Text style={[styles.actionText, { color: colors.action }]}>Try again</Text>
+            </Pressable>
           </View>
-          <NutritionCard 
-            calories={`${nutritionData.calories.current} of ${nutritionData.calories.target} calories`}
-            nutritionBars={[
-              { 
-                label: 'Protein', 
-                value: `${nutritionData.protein.current}g / ${nutritionData.protein.target}g`, 
-                current: nutritionData.protein.current, 
-                target: nutritionData.protein.target, 
-                color: '#22C55E' 
-              },
-              { 
-                label: 'Carbs', 
-                value: `${nutritionData.carbs.current}g / ${nutritionData.carbs.target}g`, 
-                current: nutritionData.carbs.current, 
-                target: nutritionData.carbs.target, 
-                color: '#3B82F6' 
-              },
-              { 
-                label: 'Fats', 
-                value: `${nutritionData.fats.current}g / ${nutritionData.fats.target}g`, 
-                current: nutritionData.fats.current, 
-                target: nutritionData.fats.target, 
-                color: '#F59E0B' 
-              },
-            ]}
-            onNutritionUpdate={handleNutritionUpdate}
-          />
-        </View>
-
-        <UserProfileForm 
-          visible={showProfileModal}
-          onProfileUpdate={handleProfileUpdate}
-          onClose={() => setShowProfileModal(false)}
-        />
-
-        <DietQuickActions 
-          actions={quickActions}
-          onActionPress={(actionId) => console.log('Action pressed:', actionId)}
-        />
-
-        <IngredientGenerator 
-          onAddIngredients={() => console.log('Add ingredients pressed')}
-        />
-
-        <RecommendedRecipes 
-          recipes={recommendedRecipes}
-          onRecipePress={(recipeId) => console.log('Recipe pressed:', recipeId)}
-        />
-
-        <MealGenerator 
-          onGenerateMeals={() => console.log('Generate meals pressed')}
-        />
-
-        <View style={[styles.bottomSpacing, { height: tabBarClearance }]} />
+        ) : !ready ? (
+          <ActivityIndicator accessibilityLabel="Loading meal plan" color={colors.action} />
+        ) : (
+          <>
+            <View style={[styles.day, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              {daySlots.map(({ slot, entry, recipe }, index) => {
+                const name = recipe?.name ?? 'Unavailable recipe';
+                const isRemoving = removing === `${date}/${slot}`;
+                return (
+                  <View key={slot} style={[styles.slot, index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border }]}>
+                    <Text accessibilityRole="header" style={[styles.slotName, { color: colors.action }]}>{slot}</Text>
+                    {entry ? (
+                      <>
+                        {recipe ? (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Open ${name}`}
+                            onPress={() => router.push({ pathname: '/(screens)/RecipeDetail', params: { id: recipe.id, date, slot } })}
+                            style={styles.mealLink}
+                          >
+                            <Text style={[styles.recipe, { color: colors.text.primary }]}>{name}</Text>
+                            <Ionicons name="chevron-forward" size={20} color={colors.text.secondary} />
+                          </Pressable>
+                        ) : (
+                          <Text style={[styles.recipe, { color: colors.text.secondary }]}>{name}</Text>
+                        )}
+                        <View style={styles.actions}>
+                          <Pressable accessibilityRole="button" accessibilityLabel={`Change ${slot.toLowerCase()} recipe`} onPress={() => browse(slot)} style={styles.action}>
+                            <Text style={[styles.actionText, { color: colors.action }]}>Change</Text>
+                          </Pressable>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Remove ${name} from ${slot.toLowerCase()}`}
+                            accessibilityState={{ disabled: removing !== null }}
+                            disabled={removing !== null}
+                            onPress={() => remove(slot, entry.recipeId)}
+                            style={styles.action}
+                          >
+                            <Text style={[styles.actionText, { color: colors.text.secondary }]}>{isRemoving ? 'Removing…' : 'Remove'}</Text>
+                          </Pressable>
+                        </View>
+                      </>
+                    ) : (
+                      <Pressable accessibilityRole="button" accessibilityLabel={`Find a recipe for ${slot.toLowerCase()}`} onPress={() => browse(slot)} style={styles.add}>
+                        <Ionicons name="add" size={20} color={colors.action} />
+                        <Text style={[styles.actionText, { color: colors.action }]}>Find a recipe</Text>
+                      </Pressable>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+            {knownMeals.length > 0 && <DayIngredients key={date} meals={knownMeals} />}
+            {otherDates.length > 0 && (
+              <View>
+                <Text accessibilityRole="header" style={[styles.otherTitle, { color: colors.text.primary }]}>Other planned days</Text>
+                <FlatList
+                  horizontal
+                  data={otherDates}
+                  keyExtractor={day => day}
+                  contentContainerStyle={styles.dates}
+                  renderItem={({ item: day }) => (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => router.setParams({ date: day })}
+                      style={[styles.dateChoice, { backgroundColor: colors.actionSurface }]}
+                    >
+                      <Text style={[styles.actionText, { color: colors.onActionSurface }]}>{formatMealDate(day)}</Text>
+                    </Pressable>
+                  )}
+                />
+              </View>
+            )}
+          </>
+        )}
       </ScrollView>
-
-      {/* Floating Action Button */}
-      <TouchableOpacity style={[styles.fab, { bottom: insets.bottom + 88 }]}>
-        <Ionicons name="add" size={22} color="#ffffff" />
-      </TouchableOpacity>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#F9FAFB',
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: 30,
-  },
-  stickyHeader: {
-    zIndex: 10,
-  },
-  nutritionSection: {
-    marginVertical: 6,
-    paddingHorizontal: 12,
-  },
-  nutritionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: '900',
-    lineHeight: 26,
-  },
-  fab: {
-    position: 'absolute',
-    right: 12,
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: '#22C55E',
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  bottomSpacing: {
-    height: 0,
-  },
+  screen: { flex: 1 },
+  content: { paddingHorizontal: mealSpace.xl, paddingTop: mealSpace.lg, paddingBottom: mealSpace.xxl, gap: mealSpace.lg },
+  title: { fontFamily: mealFonts.bold, fontSize: 36, letterSpacing: -1 },
+  day: { borderRadius: mealRadius.card, borderWidth: 1, paddingHorizontal: mealSpace.lg },
+  slot: { paddingTop: mealSpace.md, paddingBottom: mealSpace.xs },
+  slotName: { fontFamily: mealFonts.semibold, fontSize: 17 },
+  recipe: { flexShrink: 1, fontFamily: mealFonts.semibold, fontSize: 21 },
+  mealLink: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: mealSpace.md },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: mealSpace.xl },
+  action: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  add: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: mealSpace.sm, minHeight: 44 },
+  actionText: { fontSize: 16, fontFamily: mealFonts.semibold },
+  otherTitle: { fontFamily: mealFonts.semibold, fontSize: 21 },
+  dates: { gap: mealSpace.sm, paddingVertical: mealSpace.sm },
+  dateChoice: { minHeight: 44, justifyContent: 'center', borderRadius: mealRadius.control, paddingHorizontal: mealSpace.md },
+  ingredientsToggle: { minHeight: 52, paddingVertical: mealSpace.sm, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: mealSpace.md },
+  ingredientsList: { gap: mealSpace.lg, paddingBottom: mealSpace.lg },
+  ingredientGroup: { gap: mealSpace.xs },
+  body: { fontFamily: mealFonts.regular, fontSize: 17 },
 });

@@ -6,6 +6,10 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 // Light theme colors
 const LightColors = {
     primary: '#22C55E',
+    action: '#176144',
+    onAction: '#ffffff',
+    actionSurface: '#e5f2e9',
+    onActionSurface: '#174a35',
     secondary: '#eab308',
     accent: '#84cc16',
     background: '#f9fafb',
@@ -32,6 +36,10 @@ const LightColors = {
 // Dark theme colors
 const DarkColors = {
     primary: '#22C55E',
+    action: '#93dfb1',
+    onAction: '#10281b',
+    actionSurface: '#20372a',
+    onActionSurface: '#b6edc9',
     secondary: '#eab308',
     accent: '#84cc16',
     background: '#0B0F0C',

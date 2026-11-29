@@ -17,23 +17,26 @@ For a standalone Android build, the `preview` profile in `eas.json` specifies an
 
 Run `npm run lint` for the Expo lint checks and `npx tsc --noEmit` for the TypeScript check.
 
-To check offline use on a standalone build, enable airplane mode before launching. Open **Home → Quick Actions → Exercises**, then open a story and a recipe card list. Toggle a recipe bookmark in **Saved**, close the app, and reopen it with airplane mode still on. The instructions, illustrations, and saved selection should all be available.
+## Meals and offline storage
 
-## Architecture and data
+**Find** searches the bundled vegan recipes by dish or ingredient. Meal-type filters use the categories in `data/recipe_converter/recipes.json`. Open a dish for its ingredient quantities, cooking method, yield, and preparation and cooking times.
 
-Expo Router starts at `app/index.tsx`, which redirects to the Home tab in `app/(tabs)/index.tsx`. The root layout in `app/_layout.tsx` wraps routes with Redux and a local Realm. Screens use TypeScript, React Native styles, and the project's NativeWind configuration. The active Realm schemas are registered in `db/RealmProvider.tsx`.
+**Plan** assigns a recipe to breakfast, lunch, dinner, or snack on a local calendar date. Choose an empty slot to find a dish, or use **Plan this meal** from a recipe. An occupied slot names the dish that will be replaced. **Ingredients for this day** shows the quantities for each planned recipe as written.
 
-| Screen or feature | Where the data comes from |
-| --- | --- |
-| Home greeting | `hooks/useUserProfile.ts` observes the local Realm profile. Home shows the saved name when present and **Hello 🌱** for a missing profile or blank name. No current screen saves a name. |
-| Home cards and Profile | The impact figures, streak, featured recipes, and Profile tab identity and statistics are sample values in the screens. Recipe and story cards use local illustrations. |
-| Plan and Favorites | Plan starts with sample nutrition totals and updates them in component state. Its profile form logs the submission. Saved starts with sample recipes and stores bookmark changes in on-device AsyncStorage. |
-| Taste Match | Redux filters bundled recipes from `data/recipe_converter/recipes.json`. Realm recipe and meal-log schemas and hooks also exist for future screen integrations. |
-| Exercises | Home → Quick Actions → Exercises opens six bundled movements across mobility, cardio, and strength. All instructions are available offline. |
-| Camera and history | Home opens the camera with `expo-image-picker`. Redux saves the mode, image URI, and timestamp in AsyncStorage and the screen shows a bundled story. The capture flow performs no barcode lookup, ingredient recognition, or nutrition analysis. |
+**Saved** keeps a personal shortlist independently of the plan. Saving, unsaving, planning, and removing a meal work offline. The shared store in `store/services/mealLibrary.ts` persists confirmed edits in AsyncStorage under `recipe-bookmarks` and `meal-plan-v1`. Existing bookmarks from the earlier sample list appear under **Earlier bookmarks**. They retain their original dish names where known and can be removed.
+
+**More** contains Exercises, Taste Match, the reading screens, appearance settings, and Photo history. Taking a photo asks for camera access. New photos are copied into app-owned storage and the latest 20 are listed on the device. Older captures can still be viewed while their original files are available. Photo history is a visual diary. To look up an ingredient, type it into Find.
+
+## Architecture and verification
+
+Expo Router starts at `app/index.tsx` and opens the Find tab. The main screens share light and dark palettes, Source Sans 3 type styles, and Ionicons. The system setting follows device appearance. Redux handles appearance, photo history, and the secondary Taste Match tool. The optional Home greeting reads a device profile from Realm. The catalog and meal plan use bundled data and on-device storage.
+
+Run `node --test tests/mealLibrary.test.mjs` for the offline storage regression tests. They simulate the native storage boundary and cover old bookmarks, dated slots, concurrent changes, failures, and restart restoration.
+
+For an Android smoke test, install a standalone preview APK, enable airplane mode, and cold-launch the app. Search for **basmati**, open **Soya Chunk Biryani**, save it, and add it to a future date and slot. Close and reopen the app, check both Saved and Plan, and expand that day's ingredients. Replace or remove the meal and verify that the saved recipe is still in Saved. In More, try each appearance setting and check that opening Photo history asks for camera permission only when you tap **Take photo**.
 
 ## Backend
 
-Home and the local profile work without an application server. The example item client in `store/services/itemService.ts` uses `GET /items` and `POST /items` with `EXPO_PUBLIC_API_URL` as its base. It defaults to `http://localhost:3000/api`. On Android, loopback points to the device or emulator. To develop a compatible service on the host, use `http://10.0.2.2:3000/api` from the standard Android emulator or a reachable host address from a physical device. To use those endpoints away from your development network, configure an API address reachable from that network.
+Find, Plan, Saved, and the local profile work without an application server. The example item client in `store/services/itemService.ts` uses `GET /items` and `POST /items` with `EXPO_PUBLIC_API_URL` as its base. It defaults to `http://localhost:3000/api`. On Android, loopback points to the device or emulator. To develop a compatible service on the host, use `http://10.0.2.2:3000/api` from the standard Android emulator or a reachable host address from a physical device. To use those endpoints away from your development network, configure an API address reachable from that network.
 
 This branch contains the client side of that example. No routed screen starts the item sync hook, and the active Realm provider does not register the example `Item` schema.

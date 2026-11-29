@@ -1,5 +1,3 @@
-import type { ScanMode } from '../../store/slices/scanHistorySlice';
-
 export type MotivationalStory = {
   id: string;
   title: string;
@@ -8,7 +6,6 @@ export type MotivationalStory = {
   footer: string;
   emoji: string;
   accent: string;
-  relatedModes: ScanMode[];
 };
 
 export const MOTIVATIONAL_STORIES: MotivationalStory[] = [
@@ -20,7 +17,6 @@ export const MOTIVATIONAL_STORIES: MotivationalStory[] = [
     footer: 'A small swap to plant milk removes demand for that cycle.',
     emoji: '🐄',
     accent: '#0F766E',
-    relatedModes: ['barcode', 'ingredients'],
   },
   {
     id: 'broiler-countdown',
@@ -30,7 +26,6 @@ export const MOTIVATIONAL_STORIES: MotivationalStory[] = [
     footer: 'Choosing one plant-based meal changes what that demand rewards.',
     emoji: '🐓',
     accent: '#B45309',
-    relatedModes: ['meal', 'ingredients'],
   },
   {
     id: 'leather-finish',
@@ -40,7 +35,6 @@ export const MOTIVATIONAL_STORIES: MotivationalStory[] = [
     footer: 'Materials can look refined without carrying that cost.',
     emoji: '👜',
     accent: '#7C2D12',
-    relatedModes: ['barcode', 'ingredients'],
   },
   {
     id: 'egg-industry',
@@ -50,21 +44,14 @@ export const MOTIVATIONAL_STORIES: MotivationalStory[] = [
     footer: 'Plant alternatives reduce demand for that system, not just the shelf item.',
     emoji: '🥚',
     accent: '#A16207',
-    relatedModes: ['barcode', 'meal'],
   },
   {
     id: 'hidden-ingredient',
     title: 'Small Label, Big Story',
     hook: 'A tiny ingredient line can hide milk solids, gelatin, or animal-based additives.',
     body: 'The label may be brief, but the supply chain behind those words is not.',
-    footer: 'Scanning before buying turns a quick habit into a clear boundary.',
+    footer: 'Check the ingredient list for milk solids or gelatin before choosing a product.',
     emoji: '🏷️',
     accent: '#1D4ED8',
-    relatedModes: ['ingredients', 'barcode'],
   },
 ];
-
-export function getMotivationalStoryForScan(mode: ScanMode) {
-  const matchingStories = MOTIVATIONAL_STORIES.filter((story) => story.relatedModes.includes(mode));
-  return matchingStories[Math.floor(Math.random() * matchingStories.length)] ?? MOTIVATIONAL_STORIES[0];
-}

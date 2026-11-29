@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React from 'react';
@@ -15,12 +15,12 @@ import { IllustrationTile } from '../../components/ui/IllustrationTile';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Navbar } from '../../components/ui';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { FILTERS, CATEGORY_SYMBOLS, REALITY_ARTICLES, type RealityCategory } from './realityCheckData';
+import { FILTERS, CATEGORY_SYMBOLS, REALITY_ARTICLES, type RealityCategory } from '../../data/realityCheckData';
 
 const ACTIONS = [
-  { id: '1', icon: '🥥', title: 'Try plant-based milk', route: '/(tabs)/favorites' as const },
-  { id: '2', icon: '🔍', title: 'Scan products before buying', route: '/(tabs)' as const },
-  { id: '3', icon: '🍛', title: 'Start 1 vegan meal today', route: '/(tabs)/plan' as const },
+  { id: '1', icon: '🥥', title: 'Open saved recipes', route: '/(tabs)/favorites' as const },
+  { id: '2', icon: '🔍', title: 'Find a meal', route: '/(tabs)' as const },
+  { id: '3', icon: '🍛', title: 'Open meal plan', route: '/(tabs)/plan' as const },
 ];
 
 export default function TheUntoldStoryScreen() {

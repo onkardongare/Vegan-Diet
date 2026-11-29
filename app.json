@@ -29,7 +29,9 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Allow Vegan India to use your camera for barcode, meal, and ingredient scans."
+          "cameraPermission": "Allow Vegan India to take photos for your on-device photo history.",
+          "microphonePermission": false,
+          "photosPermission": false
         }
       ],
       [

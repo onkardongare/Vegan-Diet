@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import {
@@ -18,12 +18,11 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useDispatch, useSelector } from 'react-redux';
 import { Navbar } from '../../components/ui';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import type { AppDispatch, RootState } from '../../store';
+import type { AppDispatch } from '../../store';
 import {
   clearFilters,
   loadRecipes,
   selectAllRecipes,
-  selectFilteredRecipes,
   selectIsRecipesLoaded,
   selectSearchQuery,
   selectTasteMatchForQuery,
@@ -32,7 +31,6 @@ import {
 } from '../../store/slices/recipeConverterSlice';
 
 // ─── Load JSON data ───────────────────────────────────────────────────────────
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const recipesJson: Recipe[] = require('../../data/recipe_converter/recipes.json');
 
 // ─── Animal emoji combos (Unicode) ────────────────────────────────────────────
@@ -54,9 +52,9 @@ function buildWhyBullets(recipe: Recipe): string[] {
 
   Object.entries(replacements).forEach(([original, vegan]) => {
     if (vegan.toLowerCase().startsWith('omit')) {
-      bullets.push(`${toTitleCase(original)} is not needed — the dish is naturally satisfying`);
+      bullets.push(`Leave out ${original}.`);
     } else {
-      bullets.push(`${toTitleCase(original)} → ${toTitleCase(vegan)} keeps the same flavour profile`);
+      bullets.push(`${toTitleCase(original)} → ${toTitleCase(vegan)}`);
     }
   });
 
@@ -68,24 +66,12 @@ function buildWhyBullets(recipe: Recipe): string[] {
       .map(([k]) => k)
       .join(', ');
     if (dominant) {
-      bullets.push(`Rich in ${dominant} notes — almost identical to the original`);
+      bullets.push(`Taste notes: ${dominant}`);
     }
   }
 
-  return bullets.length ? bullets : ['Same spice base as the original dish', '100% plant-based with no compromise on taste'];
+  return bullets;
 }
-
-/** Compute a taste similarity score (0–100) from the taste_profile */
-function computeSimilarity(recipe: Recipe): number {
-  if (!recipe.taste_profile) return 88;
-  const values = Object.values(recipe.taste_profile);
-  if (!values.length) return 88;
-  const avg = values.reduce((a, b) => a + b, 0) / values.length;
-  // Map 0-1 range to 80-98 range to feel realistic
-  return Math.round(80 + avg * 18);
-}
-
-
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -147,7 +133,7 @@ export default function TasteMatchScreen() {
       fadeAnim.setValue(0);
       slideAnim.setValue(24);
     }
-  }, [match]);
+  }, [match, fadeAnim, slideAnim]);
 
   const isDark = effectiveMode === 'dark';
   const surfaceColor = isDark ? 'rgba(22, 27, 22, 0.96)' : '#ffffff';
@@ -164,7 +150,6 @@ export default function TasteMatchScreen() {
   }, [match, allRecipes]);
 
   const whyBullets = match ? buildWhyBullets(match) : [];
-  const similarity = match ? computeSimilarity(match) : 88;
   const originalDish = match?.non_veg_equivalent ?? match?.conversion.original_dish ?? searchQuery;
 
   return (
@@ -242,17 +227,6 @@ export default function TasteMatchScreen() {
                   <Text style={[styles.swapBoxDish, { color: isDark ? '#86EFAC' : '#15803D' }]} numberOfLines={2}>
                     {match.name}
                   </Text>
-                </View>
-              </View>
-
-              {/* Similarity meter */}
-              <View style={styles.meterWrap}>
-                <View style={styles.meterLabelRow}>
-                  <Text style={[styles.meterLabel, { color: colors.text.muted }]}>Taste similarity</Text>
-                  <Text style={[styles.meterValue, { color: isDark ? '#86EFAC' : '#15803D' }]}>{similarity}%</Text>
-                </View>
-                <View style={[styles.meterTrack, { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : '#E5E7EB' }]}>
-                  <View style={[styles.meterFill, { width: `${similarity}%` as any }]} />
                 </View>
               </View>
 
@@ -372,7 +346,7 @@ export default function TasteMatchScreen() {
                     </View>
                   </View>
                   <Text style={[styles.comparisonText, { color: isDark ? '#86EFAC' : '#166534' }]}>
-                    The same spices, texture cues, and cooking style carry the experience. No compromise needed.
+                    Compare the ingredients and preparation in the recipe.
                   </Text>
                 </View>
               )}
@@ -385,10 +359,10 @@ export default function TasteMatchScreen() {
               <Text style={styles.emptyEmoji}>🍽️</Text>
             </View>
             <Text style={[styles.emptyTitle, { color: colors.text.primary }]}>
-              Oops! Please search something
+              {searchQuery.trim() ? 'No matching dish' : 'Find a plant-based swap'}
             </Text>
             <Text style={[styles.emptySubtitle, { color: colors.text.muted }]}>
-              Type a non-vegan dish above and we'll find the best plant-based swap for you.
+              Try a dish from the recipe collection.
             </Text>
             <View style={styles.emptyHints}>
               {['Chicken Biryani', 'Mutton Keema', 'Chicken 65'].map((hint) => (
@@ -405,23 +379,14 @@ export default function TasteMatchScreen() {
           </View>
         )}
 
-        {/* ── CTA row ───────────────────────────────────────────────── */}
-        <View style={styles.ctaRow}>
-          <TouchableOpacity
-            style={[styles.ctaButton, styles.secondaryCta, { backgroundColor: elevatedSurface, borderColor }]}
-            activeOpacity={0.88}
-            onPress={() => router.push('/(tabs)/favorites')}
-          >
-            <Text style={[styles.secondaryCtaText, { color: isDark ? '#86EFAC' : '#166534' }]}>Save idea</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.ctaButton, styles.primaryCta]}
-            activeOpacity={0.88}
-            onPress={() => router.push('/(tabs)/plan')}
-          >
-            <Text style={styles.primaryCtaText}>Plan this meal</Text>
-          </TouchableOpacity>
-        </View>
+        {match && (
+          <View style={styles.ctaRow}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.ctaButton, { backgroundColor: colors.action }]}
+              onPress={() => router.push({ pathname: '/(screens)/RecipeDetail', params: { id: match.id } })}>
+              <Text style={[styles.primaryCtaText, { color: colors.onAction }]}>Open recipe</Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* ── Explore more alternatives ──────────────────────────────── */}
         {alternatives.length > 0 && (
@@ -531,14 +496,6 @@ const styles = StyleSheet.create({
   swapArrowWrap: { alignItems: 'center', justifyContent: 'center', width: 36 },
   swapArrowCircle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   swapArrow: { fontSize: 18, fontWeight: '700', color: '#22C55E' },
-  // Similarity meter
-  meterWrap: { marginBottom: 14 },
-  meterLabelRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 },
-  meterLabel: { fontSize: 12, fontWeight: '600' },
-  meterValue: { fontSize: 13, fontWeight: '800' },
-  meterTrack: { height: 7, borderRadius: 99, overflow: 'hidden' },
-  meterFill: { height: 7, borderRadius: 99, backgroundColor: '#22C55E' },
-
   heroEyebrow: { fontSize: 11, fontWeight: '800', color: '#16A34A', marginBottom: 10, textTransform: 'uppercase', letterSpacing: 0.6 },
   heroDish: { fontSize: 20, fontWeight: '800', lineHeight: 28 },
   heroArrow: { marginVertical: 4, fontSize: 22 },
@@ -637,8 +594,5 @@ const styles = StyleSheet.create({
   // CTA
   ctaRow: { flexDirection: 'row', gap: 12, marginHorizontal: 16 },
   ctaButton: { flex: 1, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  secondaryCta: { borderWidth: 1 },
-  primaryCta: { backgroundColor: '#22C55E' },
-  secondaryCtaText: { fontSize: 15, fontWeight: '700' },
   primaryCtaText: { fontSize: 15, fontWeight: '700', color: '#FFFFFF' },
 });

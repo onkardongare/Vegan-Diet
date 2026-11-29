@@ -1,21 +1,19 @@
 // app/_layout.tsx
-// Root layout — wraps entire app with RealmProvider and Redux Provider
+// Root layout — provides navigation, appearance and the Redux store.
 
 import './global.css';
 
-import {
-    SourceSans3_400Regular,
-    SourceSans3_600SemiBold,
-    SourceSans3_700Bold,
-    useFonts,
-} from '@expo-google-fonts/source-sans-3';
+import { useFonts } from 'expo-font';
+import { mealFonts } from '../constants/mealStyle';
+import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
+import { useEffect, useMemo } from 'react';
+import { restoreAppearance } from '../store/slices/themeSlice';
 import { StatusBar } from 'expo-status-bar';
 import { Text, TextInput } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
-import { useThemeColors } from '../hooks';
-import { RealmProvider } from '../db';
+import { useThemeColors } from '../hooks/useThemeColors';
 import { store } from '../store';
 
 // Create themed components
@@ -29,38 +27,47 @@ export const ThemedTextInput = ({ style, ...props }: any) => (
 
 function RootContent() {
     const { colors, effectiveMode } = useThemeColors();
+    useEffect(() => { void store.dispatch(restoreAppearance()); }, []);
+    const navigationTheme = useMemo(() => {
+        const base = effectiveMode === 'dark' ? DarkTheme : DefaultTheme;
+        return {
+            ...base,
+            colors: {
+                ...base.colors, primary: colors.action, background: colors.background,
+                card: colors.surface, text: colors.text.primary, border: colors.border,
+            },
+        };
+    }, [colors, effectiveMode]);
 
     return (
         <SafeAreaProvider>
-            <RealmProvider>
-                <StatusBar
-                    style={effectiveMode === 'dark' ? 'light' : 'dark'}
-                    backgroundColor={colors.background}
-                    translucent={false}
-                />
-                <Stack screenOptions={{ headerShown: false }}>
+            <StatusBar
+                style={effectiveMode === 'dark' ? 'light' : 'dark'}
+                backgroundColor={colors.background}
+                translucent={false}
+            />
+            <ThemeProvider value={navigationTheme}>
+                <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
                     <Stack.Screen name="index" />
                     <Stack.Screen name="(tabs)" />
                     <Stack.Screen name="(screens)" />
                 </Stack>
-            </RealmProvider>
+            </ThemeProvider>
         </SafeAreaProvider>
     );
 }
 
 export default function RootLayout() {
-    const [fontsLoaded] = useFonts({
-        SourceSans3_400Regular,
-        SourceSans3_600SemiBold,
-        SourceSans3_700Bold,
+    const [fontsLoaded, fontError] = useFonts({
+        [mealFonts.regular]: require('@expo-google-fonts/source-sans-3/SourceSans3_400Regular.ttf'),
+        [mealFonts.semibold]: require('@expo-google-fonts/source-sans-3/SourceSans3_600SemiBold.ttf'),
+        [mealFonts.bold]: require('@expo-google-fonts/source-sans-3/SourceSans3_700Bold.ttf'),
     });
 
-    if (!fontsLoaded) return null;
+    if (!fontsLoaded && !fontError) return null;
 
     return (
-        // Redux first (outermost) — manages auth token used by Realm sync
         <Provider store={store}>
-            {/* Realm inside Redux — needs auth token from store */}
             <RootContent />
         </Provider>
     );

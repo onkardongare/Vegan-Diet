@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import {
@@ -13,7 +13,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Navbar } from '../../components/ui';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { MOTIVATIONAL_STORIES } from './motivationalStoriesData';
+import { MOTIVATIONAL_STORIES } from '../../data/motivationalStoriesData';
 
 export default function MotivationalStoriesScreen() {
   const { colors, effectiveMode } = useThemeColors();

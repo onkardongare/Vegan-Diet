@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React from 'react';
@@ -17,7 +17,6 @@ import { Navbar } from '../../components/ui';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 // ─── Load JSON data ───────────────────────────────────────────────────────────
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const ARTICLES = require('../../data/change_minds/articles.json');
 
 // ─── Image Map ────────────────────────────────────────────────────────────────

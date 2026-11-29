@@ -8,7 +8,7 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { MOTIVATIONAL_STORIES } from '../../app/(screens)/motivationalStoriesData';
+import { MOTIVATIONAL_STORIES } from '../../data/motivationalStoriesData';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 interface SwipeStoriesProps {

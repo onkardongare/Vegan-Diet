@@ -2,6 +2,7 @@
 // Secondary screens stack
 
 import { Stack } from 'expo-router';
+import { mealFonts } from '../../constants/mealStyle';
 import React from 'react';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
@@ -16,7 +17,7 @@ export default function ScreensLayout() {
                 },
                 headerTintColor: colors.text.primary,
                 headerTitleStyle: {
-                    fontWeight: '600',
+                    fontFamily: mealFonts.semibold,
                 },
                 headerShadowVisible: false,
                 contentStyle: {
