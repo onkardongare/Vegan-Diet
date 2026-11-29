@@ -8,7 +8,6 @@ import {
     Animated,
     Dimensions,
     FlatList,
-    Image,
     Platform,
     ScrollView,
     StatusBar,
@@ -17,9 +16,11 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
+import { IllustrationTile } from '../../components/ui/IllustrationTile';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Navbar } from '../../components/ui/Navbar';
 import { useThemeColors } from '../../hooks/useThemeColors';
+import { loadRecipeBookmarks, toggleRecipeBookmark } from '../../store/services/recipeBookmarks';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -28,7 +29,7 @@ type Recipe = {
   title: string;
   time: string;
   calories: string;
-  image: string;
+  symbol: string;
   category: string;
   rating: number;
   difficulty: 'Easy' | 'Medium' | 'Hard';
@@ -148,7 +149,7 @@ function RecipeCard({ item, isBookmarked, onToggleBookmark }: RecipeCardProps) {
       >
         <View style={styles.card}>
           <View style={styles.imageContainer}>
-            <Image source={{ uri: item.image }} style={styles.image} />
+            <IllustrationTile symbol={item.symbol} style={StyleSheet.absoluteFill} />
             <LinearGradient
               colors={['transparent', 'rgba(0,0,0,0.7)']}
               style={styles.imageGradient}
@@ -156,7 +157,14 @@ function RecipeCard({ item, isBookmarked, onToggleBookmark }: RecipeCardProps) {
               end={{ x: 0, y: 1 }}
             />
 
-            <TouchableOpacity style={styles.bookmarkButton} onPress={handleBookmarkPress} activeOpacity={0.7}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={`Bookmark ${item.title}`}
+              accessibilityState={{ selected: isBookmarked }}
+              style={styles.bookmarkButton}
+              onPress={handleBookmarkPress}
+              activeOpacity={0.7}
+            >
               <Animated.View
                 style={[
                   styles.bookmarkIcon,
@@ -216,9 +224,17 @@ function RecipeCard({ item, isBookmarked, onToggleBookmark }: RecipeCardProps) {
 export default function FavoritesScreen() {
   const { colors } = useThemeColors();
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [bookmarkedRecipes, setBookmarkedRecipes] = useState([
-    '1', '3', '5', '7', '9'
-  ]);
+  const [bookmarkedRecipes, setBookmarkedRecipes] = useState<string[]>([]);
+  const [bookmarkError, setBookmarkError] = useState('');
+
+  React.useEffect(() => {
+    let active = true;
+    loadRecipeBookmarks().then(
+      ids => { if (active) setBookmarkedRecipes(ids); },
+      () => { if (active) setBookmarkError('Couldn’t load bookmarks from this device. Tap a bookmark to try again.'); }
+    );
+    return () => { active = false; };
+  }, []);
   const insets = useSafeAreaInsets();
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : 0);
   
@@ -239,7 +255,7 @@ export default function FavoritesScreen() {
       title: 'Creamy Herbed Pasta',
       time: '25 min',
       calories: '320 cal',
-      image: 'https://picsum.photos/seed/pasta/400/500',
+      symbol: '🍝',
       category: 'Dinner',
       rating: 4.8,
       difficulty: 'Easy'
@@ -249,7 +265,7 @@ export default function FavoritesScreen() {
       title: 'Buddha Bowl',
       time: '30 min',
       calories: '380 cal',
-      image: 'https://picsum.photos/seed/buddha/400/500',
+      symbol: '🥗',
       category: 'Lunch',
       rating: 4.6,
       difficulty: 'Medium'
@@ -259,7 +275,7 @@ export default function FavoritesScreen() {
       title: 'Smoky Bean Tacos',
       time: '20 min',
       calories: '280 cal',
-      image: 'https://picsum.photos/seed/tacos/400/500',
+      symbol: '🌮',
       category: 'Dinner',
       rating: 4.9,
       difficulty: 'Easy'
@@ -269,7 +285,7 @@ export default function FavoritesScreen() {
       title: 'Green Smoothie Bowl',
       time: '15 min',
       calories: '220 cal',
-      image: 'https://picsum.photos/seed/smoothie/400/500',
+      symbol: '🥝',
       category: 'Breakfast',
       rating: 4.7,
       difficulty: 'Easy'
@@ -279,7 +295,7 @@ export default function FavoritesScreen() {
       title: 'Chickpea Curry',
       time: '35 min',
       calories: '420 cal',
-      image: 'https://picsum.photos/seed/curry/400/500',
+      symbol: '🍛',
       category: 'Dinner',
       rating: 4.8,
       difficulty: 'Medium'
@@ -289,7 +305,7 @@ export default function FavoritesScreen() {
       title: 'Overnight Oats',
       time: '5 min',
       calories: '280 cal',
-      image: 'https://picsum.photos/seed/oats/400/500',
+      symbol: '🌾',
       category: 'Breakfast',
       rating: 4.5,
       difficulty: 'Easy'
@@ -299,7 +315,7 @@ export default function FavoritesScreen() {
       title: 'Plant Protein Burger',
       time: '25 min',
       calories: '450 cal',
-      image: 'https://picsum.photos/seed/burger/400/500',
+      symbol: '🍔',
       category: 'Lunch',
       rating: 4.9,
       difficulty: 'Medium'
@@ -309,7 +325,7 @@ export default function FavoritesScreen() {
       title: 'Energy Balls',
       time: '10 min',
       calories: '180 cal',
-      image: 'https://picsum.photos/seed/energy/400/500',
+      symbol: '🍫',
       category: 'Snacks',
       rating: 4.4,
       difficulty: 'Easy'
@@ -320,12 +336,14 @@ export default function FavoritesScreen() {
     ? recipes 
     : recipes.filter(recipe => recipe.category === selectedCategory);
 
-  const toggleBookmark = (recipeId: string) => {
-    setBookmarkedRecipes(prev => 
-      prev.includes(recipeId) 
-        ? prev.filter(id => id !== recipeId)
-        : [...prev, recipeId]
-    );
+  const toggleBookmark = async (recipeId: string) => {
+    try {
+      const ids = await toggleRecipeBookmark(recipeId);
+      setBookmarkedRecipes(ids);
+      setBookmarkError('');
+    } catch {
+      setBookmarkError('Couldn’t save that bookmark on this device. Tap it to try again.');
+    }
   };
 
   return (
@@ -344,6 +362,12 @@ export default function FavoritesScreen() {
           iconName="search-outline"
           leadingAction="none"
         />
+
+        {bookmarkError ? (
+          <Text accessibilityLiveRegion="polite" style={[styles.bookmarkError, { color: colors.text.primary }]}>
+            {bookmarkError}
+          </Text>
+        ) : null}
 
         {/* Category Filter Pills */}
         <View style={styles.categoriesContainer}>
@@ -401,6 +425,10 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0B0F0C',
+  },
+  bookmarkError: {
+    marginHorizontal: 12,
+    marginBottom: 12,
   },
   // Category Pills
   categoriesContainer: {
@@ -460,11 +488,6 @@ const styles = StyleSheet.create({
   imageContainer: {
     height: '70%',
     position: 'relative',
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
   },
   imageGradient: {
     position: 'absolute',

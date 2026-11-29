@@ -33,6 +33,9 @@ export function QuickActionCard({
           shadowOpacity: effectiveMode === 'dark' ? 0.28 : 0.16,
         },
       ]}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityHint={subtitle}
       activeOpacity={0.88}
       onPress={onPress}
     >

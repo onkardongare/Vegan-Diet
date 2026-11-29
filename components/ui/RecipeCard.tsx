@@ -4,11 +4,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { Animated, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { IllustrationTile } from './IllustrationTile';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 interface RecipeCardProps {
-  image: string;
+  symbol: string;
   title: string;
   time: string;
   calories: string;
@@ -19,7 +20,7 @@ interface RecipeCardProps {
 }
 
 export function RecipeCard({ 
-  image, 
+  symbol,
   title, 
   time, 
   calories, 
@@ -90,7 +91,7 @@ export function RecipeCard({
       >
         {/* Image Section */}
         <View style={styles.imageSection}>
-          <Image source={{ uri: image }} style={[styles.image, { height: 120 }]} resizeMode="cover" />
+          <IllustrationTile symbol={symbol} style={StyleSheet.absoluteFill} />
           <LinearGradient
             colors={['transparent', 'rgba(0,0,0,0.8)']}
             style={styles.imageGradient}
@@ -173,11 +174,6 @@ const styles = StyleSheet.create({
     position: 'relative',
     height: 120,
     overflow: 'hidden',
-  },
-  image: {
-    width: '100%',
-    height: 120,
-    borderRadius: 0,
   },
   imageGradient: {
     position: 'absolute',
