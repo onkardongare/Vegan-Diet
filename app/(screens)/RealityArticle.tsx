@@ -3,7 +3,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import {
-  ImageBackground,
   LayoutAnimation,
   Platform,
   ScrollView,
@@ -14,9 +13,10 @@ import {
   UIManager,
   View,
 } from 'react-native';
+import { IllustrationTile } from '../../components/ui/IllustrationTile';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Navbar } from '../../components/ui';
-import { REALITY_ARTICLES, type RealityArticle } from './realityCheckData';
+import { CATEGORY_SYMBOLS, REALITY_ARTICLES, type RealityArticle } from './realityCheckData';
 
 const ACTIONS = [
   { id: '1', icon: '🥥', title: 'Try plant-based milk', route: '/(tabs)/favorites' as const },
@@ -25,9 +25,9 @@ const ACTIONS = [
 ];
 
 const ALTERNATIVES = [
-  { id: '1', label: 'Coconut Milk', image: 'https://picsum.photos/seed/coconut-milk/240/180' },
-  { id: '2', label: 'Almond Milk', image: 'https://picsum.photos/seed/almond-milk/240/180' },
-  { id: '3', label: 'Soy Milk', image: 'https://picsum.photos/seed/soy-milk/240/180' },
+  { id: '1', label: 'Coconut Milk', symbol: '🥥' },
+  { id: '2', label: 'Almond Milk', symbol: '🌰' },
+  { id: '3', label: 'Soy Milk', symbol: '🌱' },
 ];
 
 function getStoryText(article: RealityArticle) {
@@ -96,13 +96,13 @@ export default function RealityArticleScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
       >
-        <ImageBackground source={{ uri: article.image }} style={styles.heroImage} imageStyle={styles.heroImageRadius}>
+        <IllustrationTile symbol={CATEGORY_SYMBOLS[article.category]} style={styles.heroImage}>
           <LinearGradient colors={['transparent', 'rgba(17, 24, 39, 0.74)']} style={styles.heroOverlay}>
             <View style={styles.heroLabel}>
               <Text style={styles.heroLabelText}>{article.category}</Text>
             </View>
           </LinearGradient>
-        </ImageBackground>
+        </IllustrationTile>
 
         <View style={styles.storyCard}>
           <Text style={styles.storyText}>{getStoryText(article)}</Text>
@@ -139,7 +139,7 @@ export default function RealityArticleScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.alternativesRow}>
             {ALTERNATIVES.map((item) => (
               <View key={item.id} style={styles.alternativeCard}>
-                <ImageBackground source={{ uri: item.image }} style={styles.alternativeImage} imageStyle={styles.alternativeImageRadius} />
+                <IllustrationTile symbol={item.symbol} style={styles.alternativeImage} />
                 <Text style={styles.alternativeLabel}>{item.label}</Text>
               </View>
             ))}
@@ -160,13 +160,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#F9F9F9',
   },
   heroImage: {
+    borderRadius: 16,
     height: 180,
     marginHorizontal: 16,
     marginBottom: 16,
     justifyContent: 'flex-end',
-  },
-  heroImageRadius: {
-    borderRadius: 16,
   },
   heroOverlay: {
     height: '100%',
@@ -289,8 +287,6 @@ const styles = StyleSheet.create({
   alternativeImage: {
     width: '100%',
     height: 68,
-  },
-  alternativeImageRadius: {
     borderTopLeftRadius: 14,
     borderTopRightRadius: 14,
   },

@@ -31,12 +31,15 @@ import { StatCard } from '../../components/ui/StatCard';
 import { SwipeStories } from '../../components/ui/SwipeStories';
 import { TipCard } from '../../components/ui/TipCard';
 import { useThemeColors } from '../../hooks/useThemeColors';
+import { useUserProfile } from '../../hooks/useUserProfile';
 import type { AppDispatch, RootState } from '../../store';
 import { addScanHistoryEntry, loadScanHistory, type ScanMode } from '../../store/slices/scanHistorySlice';
 import { toggleTheme } from '../../store/slices/themeSlice';
 
 export default function HomeScreen() {
   const { colors, effectiveMode } = useThemeColors();
+  const { profile } = useUserProfile();
+  const displayName = profile?.name.trim();
   const { openSidebar } = useSidebar();
   const router = useRouter();
   const { width: screenWidth } = useWindowDimensions();
@@ -72,7 +75,7 @@ export default function HomeScreen() {
       title: 'Creamy Herbed Pasta',
       time: '25 min',
       calories: '320 cal',
-      image: 'https://picsum.photos/seed/pasta/400/300',
+      symbol: '🍝',
       rating: 4.8,
       difficulty: 'Easy',
     },
@@ -81,7 +84,7 @@ export default function HomeScreen() {
       title: 'Buddha Bowl',
       time: '30 min',
       calories: '380 cal',
-      image: 'https://picsum.photos/seed/buddha/400/300',
+      symbol: '🥗',
       rating: 4.6,
       difficulty: 'Medium',
     },
@@ -90,7 +93,7 @@ export default function HomeScreen() {
       title: 'Smoky Bean Tacos',
       time: '20 min',
       calories: '280 cal',
-      image: 'https://picsum.photos/seed/tacos/400/300',
+      symbol: '🌮',
       rating: 4.9,
       difficulty: 'Easy',
     },
@@ -100,7 +103,7 @@ export default function HomeScreen() {
   const renderFeaturedRecipe = (item: any) => (
     <RecipeCard
       key={item.id}
-      image={item.image}
+      symbol={item.symbol}
       title={item.name || item.title}
       time={item.time}
       calories={item.calories}
@@ -123,6 +126,12 @@ export default function HomeScreen() {
       title: 'Taste Match',
       subtitle: 'Swap favorite dishes without losing familiar taste',
       route: '/(screens)/TasteMatch' as const,
+    },
+    {
+      icon: '👟',
+      title: 'Exercises',
+      subtitle: 'Explore gentle mobility, cardio, and strength exercises',
+      route: '/(screens)/Exercises' as const,
     },
     {
       icon: '🧠',
@@ -258,7 +267,9 @@ export default function HomeScreen() {
             ]}
           />
           <View style={styles.heroContent}>
-            <Text style={[styles.greeting, { color: colors.text.primary }]}>Hello, Onkar 🌱</Text>
+            <Text style={[styles.greeting, { color: colors.text.primary }]}>
+              {displayName ? `Hello, ${displayName} 🌱` : 'Hello 🌱'}
+            </Text>
             <Text style={[styles.motivation, { color: colors.text.secondary }]}>Build healthy habits and inspire others, one meal at a time.</Text>
             <View style={styles.streakChip}>
               <Text style={styles.streakIcon}>🔥</Text>

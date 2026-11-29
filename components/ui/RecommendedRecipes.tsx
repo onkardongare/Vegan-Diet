@@ -1,6 +1,7 @@
 import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { IllustrationTile } from './IllustrationTile';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 interface Recipe {
@@ -9,7 +10,7 @@ interface Recipe {
   time: string;
   calories: string;
   protein: string;
-  image: string;
+  symbol: string;
   tags: string[];
 }
 
@@ -31,7 +32,7 @@ export function RecommendedRecipes({ recipes, onRecipePress }: RecommendedRecipe
             style={[styles.recipeCard, { backgroundColor: effectiveMode === 'dark' ? colors.card : '#FFFFFF' }]}
             onPress={() => onRecipePress(recipe.id)}
           >
-            <Image source={{ uri: recipe.image }} style={styles.recipeImage} />
+            <IllustrationTile symbol={recipe.symbol} style={styles.recipeImage} />
             <View style={styles.recipeContent}>
               <Text style={[styles.recipeTitle, { color: colors.text.primary }]}>
                 {recipe.title}

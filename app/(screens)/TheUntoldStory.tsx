@@ -3,7 +3,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import {
-  ImageBackground,
   Platform,
   ScrollView,
   StatusBar,
@@ -12,10 +11,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { IllustrationTile } from '../../components/ui/IllustrationTile';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Navbar } from '../../components/ui';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { FILTERS, REALITY_ARTICLES, type RealityCategory } from './realityCheckData';
+import { FILTERS, CATEGORY_SYMBOLS, REALITY_ARTICLES, type RealityCategory } from './realityCheckData';
 
 const ACTIONS = [
   { id: '1', icon: '🥥', title: 'Try plant-based milk', route: '/(tabs)/favorites' as const },
@@ -135,13 +135,13 @@ export default function TheUntoldStoryScreen() {
                 activeOpacity={0.9}
                 onPress={() => router.push({ pathname: '/(screens)/RealityArticle', params: { id: article.id } })}
               >
-                <ImageBackground source={{ uri: article.image }} style={styles.heroImage} imageStyle={styles.heroImageRadius}>
+                <IllustrationTile symbol={CATEGORY_SYMBOLS[article.category]} style={styles.heroImage}>
                   <LinearGradient colors={['transparent', 'rgba(15, 23, 42, 0.84)']} style={styles.heroOverlay}>
                     <View style={styles.heroLabel}>
                       <Text style={styles.heroLabelText}>{article.category}</Text>
                     </View>
                   </LinearGradient>
-                </ImageBackground>
+                </IllustrationTile>
 
                 <Text style={[styles.storyTitle, { color: colors.text.primary }]}>{article.title}</Text>
                 <Text style={[styles.storyText, { color: colors.text.secondary }]}>{article.summary}</Text>
@@ -254,11 +254,11 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   heroImage: {
+    borderRadius: 16,
     height: 188,
     justifyContent: 'flex-end',
     marginBottom: 12,
   },
-  heroImageRadius: { borderRadius: 16 },
   heroOverlay: { height: '100%', justifyContent: 'flex-end', padding: 14, borderRadius: 16 },
   heroLabel: {
     alignSelf: 'flex-start',

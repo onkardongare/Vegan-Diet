@@ -36,7 +36,7 @@ type Recipe = {
   time: string;
   calories: string;
   protein: string;
-  image: string;
+  symbol: string;
   tags: string[];
 };
 
@@ -109,7 +109,7 @@ export default function DietScreen() {
       time: '25 min',
       calories: '320 cal',
       protein: '18g',
-      image: 'https://picsum.photos/seed/dal/400/300',
+      symbol: '🍲',
       tags: ['High Protein', 'Indian'],
     },
     {
@@ -118,7 +118,7 @@ export default function DietScreen() {
       time: '10 min',
       calories: '280 cal',
       protein: '12g',
-      image: 'https://picsum.photos/seed/chickpea/400/300',
+      symbol: '🥗',
       tags: ['Quick', 'High Protein'],
     },
     {
@@ -127,7 +127,7 @@ export default function DietScreen() {
       time: '15 min',
       calories: '220 cal',
       protein: '8g',
-      image: 'https://picsum.photos/seed/stirfry/400/300',
+      symbol: '🥦',
       tags: ['Budget', 'Quick'],
     },
   ];
