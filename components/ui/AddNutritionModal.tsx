@@ -1,17 +1,33 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+import { useQuery } from '@realm/react';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import {
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { MealSource, MealType } from '../../db/schemas/MealLogSchema';
+import { Recipe as RealmRecipe } from '../../db/schemas/RecipeSchema';
 import { useThemeColors } from '../../hooks/useThemeColors';
+import { getDefaultMealType, type LogNutritionInput } from '../../hooks/useMealLog';
+import type { Recipe as ConverterRecipe } from '../../store/slices/recipeConverterSlice';
+
+const recipesJson: ConverterRecipe[] = require('../../data/recipe_converter/recipes.json');
 
 interface AddNutritionModalProps {
   visible: boolean;
   onClose: () => void;
-  onAddNutrition: (type: string, amount: number) => void;
+  onLogEntry?: (entry: LogNutritionInput) => void;
+  onAddNutrition?: (type: string, amount: number) => void;
 }
 
-interface Recipe {
+interface NutritionRecipeOption {
   id: string;
   name: string;
   protein: number;
@@ -19,6 +35,8 @@ interface Recipe {
   fats: number;
   calories: number;
   quantity: string;
+  subtitle?: string;
+  isCustom?: boolean;
 }
 
 interface RawMaterial {
@@ -34,45 +52,16 @@ interface RawMaterial {
 type Mode = 'recipe' | 'raw' | 'direct';
 
 const RAW_MATERIALS_STORAGE_KEY = 'add-nutrition-raw-materials-v1';
+const CUSTOM_RECIPES_STORAGE_KEY = 'add-nutrition-custom-recipes-v1';
 
-const MOCK_RECIPES: Recipe[] = [
-  {
-    id: '1',
-    name: 'Protein-Rich Dal Tadka',
-    protein: 18,
-    carbs: 24,
-    fats: 8,
-    calories: 320,
-    quantity: '1 bowl',
-  },
-  {
-    id: '2',
-    name: 'Quick Chickpea Salad',
-    protein: 12,
-    carbs: 32,
-    fats: 6,
-    calories: 280,
-    quantity: '1 serving',
-  },
-  {
-    id: '3',
-    name: 'Tofu Stir Fry',
-    protein: 15,
-    carbs: 18,
-    fats: 12,
-    calories: 290,
-    quantity: '1 plate',
-  },
-  {
-    id: '4',
-    name: 'Lentil Soup',
-    protein: 14,
-    carbs: 28,
-    fats: 4,
-    calories: 220,
-    quantity: '1 bowl',
-  },
+const MEAL_TYPES: { key: MealType; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
+  { key: 'Breakfast', icon: 'sunny-outline' },
+  { key: 'Lunch', icon: 'restaurant-outline' },
+  { key: 'Snack', icon: 'cafe-outline' },
+  { key: 'Dinner', icon: 'moon-outline' },
 ];
+
+const QUICK_WEIGHTS = ['10', '25', '50', '100', '150'];
 
 const DEFAULT_RAW_MATERIALS: RawMaterial[] = [
   { id: 'raw-peanut', name: 'Peanut', proteinPer100g: 25.8, carbsPer100g: 16.1, fatsPer100g: 49.2, caloriesPer100g: 567 },
@@ -81,6 +70,8 @@ const DEFAULT_RAW_MATERIALS: RawMaterial[] = [
   { id: 'raw-chickpea', name: 'Chickpea', proteinPer100g: 19.3, carbsPer100g: 60.7, fatsPer100g: 6, caloriesPer100g: 364 },
   { id: 'raw-almond', name: 'Almond', proteinPer100g: 21.2, carbsPer100g: 21.6, fatsPer100g: 49.9, caloriesPer100g: 579 },
   { id: 'raw-soy-chunks', name: 'Soy Chunks', proteinPer100g: 52, carbsPer100g: 33, fatsPer100g: 0.5, caloriesPer100g: 345 },
+  { id: 'raw-moong-dal', name: 'Moong Dal (Dry)', proteinPer100g: 24, carbsPer100g: 60, fatsPer100g: 1.2, caloriesPer100g: 347 },
+  { id: 'raw-chia', name: 'Chia Seeds', proteinPer100g: 16.5, carbsPer100g: 42.1, fatsPer100g: 30.7, caloriesPer100g: 486 },
 ];
 
 const MACRO_CONFIG = [
@@ -93,7 +84,7 @@ type MacroKey = (typeof MACRO_CONFIG)[number]['key'];
 
 function parsePositiveNumber(value: string) {
   const parsed = parseFloat(value);
-  return parsed > 0 ? parsed : 0;
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
 function normalizeName(value: string) {
@@ -102,15 +93,8 @@ function normalizeName(value: string) {
 
 function getRecipeUnitLabel(quantity: string) {
   const cleaned = quantity.trim().replace(/^1\s+/i, '');
-  if (!cleaned) {
-    return 'servings';
-  }
-
-  if (cleaned.endsWith('s')) {
-    return cleaned;
-  }
-
-  return `${cleaned}s`;
+  if (!cleaned) return 'servings';
+  return cleaned.endsWith('s') ? cleaned : `${cleaned}s`;
 }
 
 function mergeRawMaterials(savedMaterials: RawMaterial[]) {
@@ -119,10 +103,7 @@ function mergeRawMaterials(savedMaterials: RawMaterial[]) {
 
   savedMaterials.forEach((item) => {
     const normalized = normalizeName(item.name);
-    if (!normalized || names.has(normalized)) {
-      return;
-    }
-
+    if (!normalized || names.has(normalized)) return;
     names.add(normalized);
     merged.push(item);
   });
@@ -130,20 +111,37 @@ function mergeRawMaterials(savedMaterials: RawMaterial[]) {
   return merged.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutritionModalProps) {
+export function AddNutritionModal({
+  visible,
+  onClose,
+  onLogEntry,
+  onAddNutrition,
+}: AddNutritionModalProps) {
   const { colors, effectiveMode } = useThemeColors();
   const insets = useSafeAreaInsets();
+  const realmRecipes = useQuery(RealmRecipe);
+
   const [selectedMode, setSelectedMode] = useState<Mode>('recipe');
+  const [mealType, setMealType] = useState<MealType>(() => getDefaultMealType());
   const [recipeSearchQuery, setRecipeSearchQuery] = useState('');
   const [rawSearchQuery, setRawSearchQuery] = useState('');
-  const [directInput, setDirectInput] = useState<Record<MacroKey, string>>({
+
+  // Recipe mode state
+  const [selectedRecipe, setSelectedRecipe] = useState<NutritionRecipeOption | null>(null);
+  const [recipeQuantity, setRecipeQuantity] = useState('1');
+  const [customRecipes, setCustomRecipes] = useState<NutritionRecipeOption[]>([]);
+  const [showCreateRecipe, setShowCreateRecipe] = useState(false);
+  const [newRecipeForm, setNewRecipeForm] = useState({
+    name: '',
+    quantity: '1 serving',
+    calories: '',
     protein: '',
     carbs: '',
     fats: '',
   });
-  const [selectedRecipe, setSelectedRecipe] = useState<Recipe | null>(null);
-  const [recipeQuantity, setRecipeQuantity] = useState('1');
-  const [rawQuantity, setRawQuantity] = useState('10');
+
+  // Raw material mode state
+  const [rawQuantity, setRawQuantity] = useState('25');
   const [selectedRawMaterial, setSelectedRawMaterial] = useState<RawMaterial | null>(null);
   const [rawMaterials, setRawMaterials] = useState<RawMaterial[]>(DEFAULT_RAW_MATERIALS);
   const [customRawInput, setCustomRawInput] = useState({
@@ -153,34 +151,54 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
     calories: '',
   });
 
-  useEffect(() => {
-    const loadRawMaterials = async () => {
-      try {
-        const stored = await AsyncStorage.getItem(RAW_MATERIALS_STORAGE_KEY);
-        if (!stored) {
-          setRawMaterials(mergeRawMaterials([]));
-          return;
-        }
+  // Manual mode state
+  const [manualLabel, setManualLabel] = useState('');
+  const [manualCalories, setManualCalories] = useState('');
+  const [directInput, setDirectInput] = useState<Record<MacroKey, string>>({
+    protein: '',
+    carbs: '',
+    fats: '',
+  });
 
-        const parsed = JSON.parse(stored) as RawMaterial[];
-        setRawMaterials(mergeRawMaterials(Array.isArray(parsed) ? parsed : []));
+  useEffect(() => {
+    const loadSavedItems = async () => {
+      try {
+        const [storedRaw, storedRecipes] = await Promise.all([
+          AsyncStorage.getItem(RAW_MATERIALS_STORAGE_KEY),
+          AsyncStorage.getItem(CUSTOM_RECIPES_STORAGE_KEY),
+        ]);
+
+        if (storedRaw) {
+          const parsedRaw = JSON.parse(storedRaw) as RawMaterial[];
+          setRawMaterials(mergeRawMaterials(Array.isArray(parsedRaw) ? parsedRaw : []));
+        }
+        if (storedRecipes) {
+          const parsedRecipes = JSON.parse(storedRecipes) as NutritionRecipeOption[];
+          setCustomRecipes(Array.isArray(parsedRecipes) ? parsedRecipes : []);
+        }
       } catch {
         setRawMaterials(mergeRawMaterials([]));
       }
     };
 
-    loadRawMaterials();
+    loadSavedItems();
   }, []);
 
   useEffect(() => {
-    if (!visible) {
+    if (visible) {
+      setMealType(getDefaultMealType());
+    } else {
       setSelectedMode('recipe');
       setRecipeSearchQuery('');
       setRawSearchQuery('');
       setSelectedRecipe(null);
       setRecipeQuantity('1');
-      setRawQuantity('10');
+      setShowCreateRecipe(false);
+      setNewRecipeForm({ name: '', quantity: '1 serving', calories: '', protein: '', carbs: '', fats: '' });
+      setRawQuantity('25');
       setSelectedRawMaterial(null);
+      setManualLabel('');
+      setManualCalories('');
       setDirectInput({ protein: '', carbs: '', fats: '' });
       setCustomRawInput({ protein: '', carbs: '', fats: '', calories: '' });
     }
@@ -188,7 +206,42 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
 
   const cardBackground = effectiveMode === 'dark' ? colors.card : '#FFFFFF';
   const subtleBackground = effectiveMode === 'dark' ? colors.background : '#F8FAFC';
-  const borderColor = effectiveMode === 'dark' ? 'rgba(255,255,255,0.08)' : '#E5E7EB';
+  const borderColor = effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.16)' : '#E5E7EB';
+
+  const allRecipeOptions = useMemo<NutritionRecipeOption[]>(() => {
+    const fromJson: NutritionRecipeOption[] = recipesJson.map((r) => ({
+      id: r.id,
+      name: r.name,
+      calories: r.nutrition?.calories ?? 0,
+      protein: r.nutrition?.protein ?? 0,
+      carbs: r.nutrition?.carbs ?? 0,
+      fats: r.nutrition?.fat ?? 0,
+      quantity: '1 serving',
+      subtitle: `${r.cuisine} · ${r.meal_type}`,
+    }));
+
+    const fromRealm: NutritionRecipeOption[] = Array.from(realmRecipes).map((r) => ({
+      id: `realm-${r._id}`,
+      name: r.title,
+      calories: r.calories,
+      protein: r.protein,
+      carbs: Math.max(0, Math.round((r.calories - r.protein * 4) / 6)),
+      fats: Math.max(0, Math.round((r.calories - r.protein * 4) / 27)),
+      quantity: '1 serving',
+      subtitle: r.category,
+    }));
+
+    const seen = new Set<string>();
+    const combined: NutritionRecipeOption[] = [];
+    for (const item of [...customRecipes, ...fromRealm, ...fromJson]) {
+      const key = normalizeName(item.name);
+      if (!seen.has(key)) {
+        seen.add(key);
+        combined.push(item);
+      }
+    }
+    return combined;
+  }, [customRecipes, realmRecipes]);
 
   const quantityNumber = parsePositiveNumber(recipeQuantity);
   const rawQuantityNumber = parsePositiveNumber(rawQuantity);
@@ -196,19 +249,17 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
 
   const filteredRecipes = useMemo(() => {
     const query = recipeSearchQuery.trim().toLowerCase();
-    if (!query) {
-      return MOCK_RECIPES;
-    }
-
-    return MOCK_RECIPES.filter((recipe) => recipe.name.toLowerCase().includes(query));
-  }, [recipeSearchQuery]);
+    if (!query) return allRecipeOptions;
+    return allRecipeOptions.filter(
+      (recipe) =>
+        recipe.name.toLowerCase().includes(query) ||
+        recipe.subtitle?.toLowerCase().includes(query)
+    );
+  }, [allRecipeOptions, recipeSearchQuery]);
 
   const filteredRawMaterials = useMemo(() => {
     const query = trimmedRawSearch.toLowerCase();
-    if (!query) {
-      return rawMaterials;
-    }
-
+    if (!query) return rawMaterials;
     return rawMaterials.filter((item) => item.name.toLowerCase().includes(query));
   }, [rawMaterials, trimmedRawSearch]);
 
@@ -220,10 +271,7 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
   const showCustomRawForm = Boolean(trimmedRawSearch && !exactRawMatch && filteredRawMaterials.length === 0);
 
   const recipePreview = useMemo(() => {
-    if (!selectedRecipe || quantityNumber <= 0) {
-      return null;
-    }
-
+    if (!selectedRecipe || quantityNumber <= 0) return null;
     return {
       calories: Math.round(selectedRecipe.calories * quantityNumber),
       protein: +(selectedRecipe.protein * quantityNumber).toFixed(1),
@@ -233,75 +281,142 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
   }, [quantityNumber, selectedRecipe]);
 
   const rawPreview = useMemo(() => {
-    if (!selectedRawMaterial || rawQuantityNumber <= 0) {
-      return null;
-    }
-
+    if (!selectedRawMaterial || rawQuantityNumber <= 0) return null;
     const multiplier = rawQuantityNumber / 100;
     return {
-      calories: +(selectedRawMaterial.caloriesPer100g * multiplier).toFixed(1),
+      calories: Math.round(selectedRawMaterial.caloriesPer100g * multiplier),
       protein: +(selectedRawMaterial.proteinPer100g * multiplier).toFixed(1),
       carbs: +(selectedRawMaterial.carbsPer100g * multiplier).toFixed(1),
       fats: +(selectedRawMaterial.fatsPer100g * multiplier).toFixed(1),
     };
   }, [rawQuantityNumber, selectedRawMaterial]);
 
-  const customPer100g = useMemo(
-    () => ({
-      protein: parsePositiveNumber(customRawInput.protein),
-      carbs: parsePositiveNumber(customRawInput.carbs),
-      fats: parsePositiveNumber(customRawInput.fats),
-      calories: parsePositiveNumber(customRawInput.calories),
-    }),
-    [customRawInput]
-  );
+  const customPer100g = useMemo(() => {
+    const protein = parsePositiveNumber(customRawInput.protein);
+    const carbs = parsePositiveNumber(customRawInput.carbs);
+    const fats = parsePositiveNumber(customRawInput.fats);
+    const enteredCalories = parsePositiveNumber(customRawInput.calories);
+    return {
+      protein,
+      carbs,
+      fats,
+      calories: enteredCalories > 0 ? enteredCalories : Math.round(protein * 4 + carbs * 4 + fats * 9),
+    };
+  }, [customRawInput]);
 
   const customRawPreview = useMemo(() => {
-    if (!showCustomRawForm || rawQuantityNumber <= 0) {
-      return null;
-    }
-
+    if (!showCustomRawForm || rawQuantityNumber <= 0) return null;
     const multiplier = rawQuantityNumber / 100;
     return {
-      calories: +(customPer100g.calories * multiplier).toFixed(1),
+      calories: Math.round(customPer100g.calories * multiplier),
       protein: +(customPer100g.protein * multiplier).toFixed(1),
       carbs: +(customPer100g.carbs * multiplier).toFixed(1),
       fats: +(customPer100g.fats * multiplier).toFixed(1),
     };
   }, [customPer100g, rawQuantityNumber, showCustomRawForm]);
 
-  const directTotals = useMemo(
-    () =>
-      MACRO_CONFIG.reduce(
-        (acc, item) => {
-          acc[item.key] = parsePositiveNumber(directInput[item.key]);
-          return acc;
-        },
-        { protein: 0, carbs: 0, fats: 0 } as Record<MacroKey, number>
-      ),
-    [directInput]
-  );
+  const directTotals = useMemo(() => {
+    const protein = parsePositiveNumber(directInput.protein);
+    const carbs = parsePositiveNumber(directInput.carbs);
+    const fats = parsePositiveNumber(directInput.fats);
+    const enteredCal = parsePositiveNumber(manualCalories);
+    const estimatedCal = Math.round(protein * 4 + carbs * 4 + fats * 9);
+    return {
+      protein,
+      carbs,
+      fats,
+      calories: enteredCal > 0 ? Math.round(enteredCal) : estimatedCal,
+      isAutoCalories: enteredCal === 0 && estimatedCal > 0,
+    };
+  }, [directInput, manualCalories]);
 
-  const totalDirectMacros = directTotals.protein + directTotals.carbs + directTotals.fats;
-  const totalCustomRawMacros = customPer100g.protein + customPer100g.carbs + customPer100g.fats;
+  const totalDirectMacros = directTotals.protein + directTotals.carbs + directTotals.fats + directTotals.calories;
+  const totalCustomRawMacros = customPer100g.protein + customPer100g.carbs + customPer100g.fats + customPer100g.calories;
   const canAddRecipe = Boolean(selectedRecipe && quantityNumber > 0);
   const canAddRawExisting = Boolean(selectedRawMaterial && rawQuantityNumber > 0 && rawPreview);
   const canAddRawCustom = Boolean(showCustomRawForm && rawQuantityNumber > 0 && totalCustomRawMacros > 0);
   const canAddDirect = totalDirectMacros > 0;
 
-  const applyMacroTotals = (totals: { protein: number; carbs: number; fats: number }) => {
-    onAddNutrition('protein', totals.protein);
-    onAddNutrition('carbs', totals.carbs);
-    onAddNutrition('fats', totals.fats);
+  const dispatchLog = (entry: {
+    title: string;
+    calories: number;
+    protein: number;
+    carbs: number;
+    fats: number;
+    servings: number;
+    source: MealSource;
+    recipeId?: string;
+  }) => {
+    if (onLogEntry) {
+      onLogEntry({
+        ...entry,
+        mealType,
+      });
+    } else if (onAddNutrition) {
+      if (entry.calories > 0) onAddNutrition('calories', entry.calories * entry.servings);
+      if (entry.protein > 0) onAddNutrition('protein', entry.protein * entry.servings);
+      if (entry.carbs > 0) onAddNutrition('carbs', entry.carbs * entry.servings);
+      if (entry.fats > 0) onAddNutrition('fats', entry.fats * entry.servings);
+    }
   };
 
   const handleRecipeAdd = () => {
-    if (!canAddRecipe || !recipePreview) {
-      return;
-    }
-
-    applyMacroTotals(recipePreview);
+    if (!selectedRecipe || !canAddRecipe) return;
+    dispatchLog({
+      title: selectedRecipe.name,
+      recipeId: selectedRecipe.id,
+      calories: selectedRecipe.calories,
+      protein: selectedRecipe.protein,
+      carbs: selectedRecipe.carbs,
+      fats: selectedRecipe.fats,
+      servings: quantityNumber,
+      source: 'recipe',
+    });
     onClose();
+  };
+
+  const handleCreateCustomRecipe = async () => {
+    const name = newRecipeForm.name.trim();
+    const protein = parsePositiveNumber(newRecipeForm.protein);
+    const carbs = parsePositiveNumber(newRecipeForm.carbs);
+    const fats = parsePositiveNumber(newRecipeForm.fats);
+    const enteredCal = parsePositiveNumber(newRecipeForm.calories);
+    const calories = enteredCal > 0 ? Math.round(enteredCal) : Math.round(protein * 4 + carbs * 4 + fats * 9);
+    if (!name || calories + protein + carbs + fats <= 0) return;
+
+    const created: NutritionRecipeOption = {
+      id: `custom-recipe-${Date.now()}`,
+      name,
+      quantity: newRecipeForm.quantity.trim() || '1 serving',
+      calories,
+      protein,
+      carbs,
+      fats,
+      subtitle: 'Custom saved meal',
+      isCustom: true,
+    };
+
+    const next = [created, ...customRecipes];
+    setCustomRecipes(next);
+    setSelectedRecipe(created);
+    setShowCreateRecipe(false);
+    setNewRecipeForm({ name: '', quantity: '1 serving', calories: '', protein: '', carbs: '', fats: '' });
+    try {
+      await AsyncStorage.setItem(CUSTOM_RECIPES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleDeleteCustomRecipe = async (id: string) => {
+    const next = customRecipes.filter((item) => item.id !== id);
+    setCustomRecipes(next);
+    if (selectedRecipe?.id === id) setSelectedRecipe(null);
+    try {
+      await AsyncStorage.setItem(CUSTOM_RECIPES_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
   };
 
   const saveCustomRawMaterial = async () => {
@@ -321,45 +436,80 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
 
     const customOnly = nextRawMaterials.filter((item) => item.isCustom);
     await AsyncStorage.setItem(RAW_MATERIALS_STORAGE_KEY, JSON.stringify(customOnly));
-
     return savedItem;
   };
 
+  const handleDeleteCustomRaw = async (id: string) => {
+    const nextRawMaterials = rawMaterials.filter((item) => item.id !== id);
+    setRawMaterials(nextRawMaterials);
+    if (selectedRawMaterial?.id === id) setSelectedRawMaterial(null);
+    try {
+      const customOnly = nextRawMaterials.filter((item) => item.isCustom);
+      await AsyncStorage.setItem(RAW_MATERIALS_STORAGE_KEY, JSON.stringify(customOnly));
+    } catch {
+      // ignore
+    }
+  };
+
   const handleRawMaterialAdd = async () => {
-    if (canAddRawExisting && rawPreview) {
-      applyMacroTotals(rawPreview);
+    if (canAddRawExisting && rawPreview && selectedRawMaterial) {
+      dispatchLog({
+        title: `${selectedRawMaterial.name} (${rawQuantityNumber}g)`,
+        recipeId: selectedRawMaterial.id,
+        calories: rawPreview.calories,
+        protein: rawPreview.protein,
+        carbs: rawPreview.carbs,
+        fats: rawPreview.fats,
+        servings: 1,
+        source: 'raw',
+      });
       onClose();
       return;
     }
 
-    if (!canAddRawCustom || !customRawPreview) {
-      return;
-    }
+    if (!canAddRawCustom || !customRawPreview) return;
 
-    applyMacroTotals(customRawPreview);
+    dispatchLog({
+      title: `${trimmedRawSearch} (${rawQuantityNumber}g)`,
+      calories: customRawPreview.calories,
+      protein: customRawPreview.protein,
+      carbs: customRawPreview.carbs,
+      fats: customRawPreview.fats,
+      servings: 1,
+      source: 'raw',
+    });
 
     try {
       await saveCustomRawMaterial();
     } catch {
-      // Keep the user's nutrition entry even if persistence fails.
+      // keep user entry
     }
 
     onClose();
   };
 
   const handleDirectAdd = () => {
-    if (!canAddDirect) {
-      return;
-    }
-
-    MACRO_CONFIG.forEach((item) => {
-      const amount = directTotals[item.key];
-      if (amount > 0) {
-        onAddNutrition(item.key, amount);
-      }
+    if (!canAddDirect) return;
+    dispatchLog({
+      title: manualLabel.trim() || `${mealType} Manual Entry`,
+      calories: directTotals.calories,
+      protein: directTotals.protein,
+      carbs: directTotals.carbs,
+      fats: directTotals.fats,
+      servings: 1,
+      source: 'manual',
     });
-
     onClose();
+  };
+
+  const adjustRecipeQuantity = (delta: number) => {
+    const next = Math.max(0.5, Math.round((quantityNumber + delta) * 2) / 2);
+    setRecipeQuantity(String(next));
+  };
+
+  const adjustDirectMacro = (key: MacroKey, delta: number) => {
+    const next = Math.max(0, parsePositiveNumber(directInput[key]) + delta);
+    setDirectInput((prev) => ({ ...prev, [key]: String(next) }));
   };
 
   const primaryButtonDisabled =
@@ -371,12 +521,12 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
 
   const primaryButtonLabel =
     selectedMode === 'recipe'
-      ? 'Add Selected Meal'
+      ? 'Log Selected Meal'
       : selectedMode === 'raw'
         ? canAddRawCustom
-          ? 'Save & Add Ingredient'
-          : 'Add Raw Material'
-        : 'Add Nutrition';
+          ? 'Save & Log Ingredient'
+          : 'Log Ingredient'
+        : 'Log Nutrition';
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
@@ -389,7 +539,7 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
           <View style={styles.headerCopy}>
             <Text style={[styles.modalTitle, { color: colors.text.primary }]}>Add Nutrition</Text>
             <Text style={[styles.modalSubtitle, { color: colors.text.secondary }]}>
-              Add macros from meals, raw materials, or manual entry.
+              Saved locally to Today&apos;s Progress &amp; Nutrition History.
             </Text>
           </View>
         </View>
@@ -398,13 +548,52 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
           style={styles.modalContent}
           contentContainerStyle={[styles.contentContainer, { paddingBottom: Math.max(insets.bottom, 20) + 120 }]}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
         >
+          {/* Meal Type Selector */}
           <View style={[styles.modeSection, { backgroundColor: cardBackground, borderColor }]}>
-            <Text style={[styles.sectionLabel, { color: colors.text.secondary }]}>Choose input method</Text>
+            <Text style={[styles.sectionLabel, { color: colors.text.secondary }]}>Meal slot</Text>
+            <View style={styles.mealTypeRow}>
+              {MEAL_TYPES.map((slot) => {
+                const active = mealType === slot.key;
+                return (
+                  <TouchableOpacity
+                    key={slot.key}
+                    style={[
+                      styles.mealTypePill,
+                      {
+                        backgroundColor: active ? '#16A34A' : subtleBackground,
+                        borderColor: active ? '#16A34A' : borderColor,
+                      },
+                    ]}
+                    onPress={() => setMealType(slot.key)}
+                    activeOpacity={0.85}
+                  >
+                    <Ionicons
+                      name={slot.icon}
+                      size={15}
+                      color={active ? '#FFFFFF' : colors.text.secondary}
+                    />
+                    <Text
+                      style={[
+                        styles.mealTypeText,
+                        { color: active ? '#FFFFFF' : colors.text.primary },
+                      ]}
+                    >
+                      {slot.key}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <Text style={[styles.sectionLabel, { color: colors.text.secondary, marginTop: 14 }]}>
+              Input method
+            </Text>
             <View style={styles.modeButtons}>
               {[
-                { key: 'recipe', label: 'Recipe', icon: 'restaurant-outline' },
-                { key: 'raw', label: 'Raw Materials', icon: 'leaf-outline' },
+                { key: 'recipe', label: 'Meals', icon: 'restaurant-outline' },
+                { key: 'raw', label: 'Raw Items', icon: 'leaf-outline' },
                 { key: 'direct', label: 'Manual', icon: 'create-outline' },
               ].map((mode) => {
                 const active = selectedMode === mode.key;
@@ -414,15 +603,30 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
                     style={[
                       styles.modeButton,
                       {
-                        backgroundColor: active ? subtleBackground : 'transparent',
-                        borderColor: active ? colors.text.primary : borderColor,
+                        backgroundColor: active
+                          ? effectiveMode === 'dark'
+                            ? 'rgba(22, 163, 74, 0.2)'
+                            : 'rgba(22, 163, 74, 0.12)'
+                          : 'transparent',
+                        borderColor: active ? '#16A34A' : borderColor,
                       },
                     ]}
                     onPress={() => setSelectedMode(mode.key as Mode)}
                     activeOpacity={0.85}
                   >
-                    <Ionicons name={mode.icon as never} size={18} color={colors.text.primary} />
-                    <Text style={[styles.modeButtonText, { color: colors.text.primary }]}>{mode.label}</Text>
+                    <Ionicons
+                      name={mode.icon as never}
+                      size={18}
+                      color={active ? colors.primaryText : colors.text.primary}
+                    />
+                    <Text
+                      style={[
+                        styles.modeButtonText,
+                        { color: active ? colors.primaryText : colors.text.primary },
+                      ]}
+                    >
+                      {mode.label}
+                    </Text>
                   </TouchableOpacity>
                 );
               })}
@@ -431,12 +635,75 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
 
           {selectedMode === 'recipe' ? (
             <View style={[styles.sectionCard, { backgroundColor: cardBackground, borderColor }]}>
-              <View style={styles.sectionHeader}>
-                <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>Select a meal</Text>
-                <Text style={[styles.sectionHint, { color: colors.text.secondary }]}>
-                  Search your recipe list and preview the macros before adding.
-                </Text>
+              <View style={styles.sectionHeaderRow}>
+                <View style={styles.sectionHeaderTextWrap}>
+                  <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>Select a meal</Text>
+                  <Text style={[styles.sectionHint, { color: colors.text.secondary }]}>
+                    {filteredRecipes.length} vegan recipes available offline.
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.createCustomBtn, { borderColor: '#16A34A' }]}
+                  onPress={() => setShowCreateRecipe((prev) => !prev)}
+                  activeOpacity={0.85}
+                >
+                  <Ionicons name={showCreateRecipe ? 'close' : 'add'} size={16} color={colors.primaryText} />
+                  <Text style={[styles.createCustomBtnText, { color: colors.primaryText }]}>
+                    {showCreateRecipe ? 'Close' : 'Custom'}
+                  </Text>
+                </TouchableOpacity>
               </View>
+
+              {showCreateRecipe ? (
+                <View style={[styles.customRawCard, { backgroundColor: subtleBackground, borderColor, marginBottom: 14, marginTop: 0 }]}>
+                  <Text style={[styles.previewTitle, { color: colors.text.primary }]}>Save custom meal</Text>
+                  <TextInput
+                    style={[
+                      styles.searchBar,
+                      styles.customNameInput,
+                      { backgroundColor: cardBackground, borderColor, color: colors.text.primary },
+                    ]}
+                    value={newRecipeForm.name}
+                    onChangeText={(text) => setNewRecipeForm((prev) => ({ ...prev, name: text }))}
+                    placeholder="Meal name (e.g., Besan Chilla)"
+                    placeholderTextColor={colors.text.muted}
+                  />
+                  <View style={styles.directGrid}>
+                    {[
+                      { key: 'calories', label: 'Calories (optional)' },
+                      { key: 'protein', label: 'Protein (g)' },
+                      { key: 'carbs', label: 'Carbs (g)' },
+                      { key: 'fats', label: 'Fats (g)' },
+                    ].map((field) => (
+                      <View key={field.key} style={styles.customField}>
+                        <Text style={[styles.inputLabel, { color: colors.text.primary }]}>{field.label}</Text>
+                        <TextInput
+                          style={[
+                            styles.directInput,
+                            styles.fullWidthInput,
+                            { backgroundColor: cardBackground, borderColor, color: colors.text.primary },
+                          ]}
+                          value={newRecipeForm[field.key as keyof typeof newRecipeForm]}
+                          onChangeText={(text) =>
+                            setNewRecipeForm((prev) => ({ ...prev, [field.key]: text }))
+                          }
+                          placeholder="0"
+                          placeholderTextColor={colors.text.muted}
+                          keyboardType="decimal-pad"
+                        />
+                      </View>
+                    ))}
+                  </View>
+                  <TouchableOpacity
+                    style={styles.saveCustomMealBtn}
+                    onPress={handleCreateCustomRecipe}
+                    activeOpacity={0.85}
+                  >
+                    <Ionicons name="bookmark-outline" size={16} color="#FFFFFF" />
+                    <Text style={styles.saveCustomMealBtnText}>Save Meal to List</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
 
               <View style={[styles.searchBar, { backgroundColor: subtleBackground, borderColor }]}>
                 <Ionicons name="search-outline" size={18} color={colors.text.secondary} />
@@ -444,10 +711,79 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
                   style={[styles.searchInput, { color: colors.text.primary }]}
                   value={recipeSearchQuery}
                   onChangeText={setRecipeSearchQuery}
-                  placeholder="Search recipe"
-                  placeholderTextColor={colors.text.secondary}
+                  placeholder="Search meal, cuisine, or tag..."
+                  placeholderTextColor={colors.text.muted}
                 />
+                {recipeSearchQuery ? (
+                  <TouchableOpacity onPress={() => setRecipeSearchQuery('')}>
+                    <Ionicons name="close-circle" size={18} color={colors.text.muted} />
+                  </TouchableOpacity>
+                ) : null}
               </View>
+
+              {selectedRecipe ? (
+                <View style={[styles.previewCard, { backgroundColor: subtleBackground, borderColor: '#16A34A', marginBottom: 14 }]}>
+                  <View style={styles.selectedHeaderRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.previewTitle, { color: colors.text.primary }]}>{selectedRecipe.name}</Text>
+                      <Text style={[styles.previewHint, { color: colors.text.secondary, marginBottom: 8 }]}>
+                        Adjust {getRecipeUnitLabel(selectedRecipe.quantity)} eaten:
+                      </Text>
+                    </View>
+                    <TouchableOpacity onPress={() => setSelectedRecipe(null)}>
+                      <Text style={[styles.changeLink, { color: colors.primaryText }]}>Change</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  <View style={styles.quantityRow}>
+                    <TouchableOpacity
+                      style={[styles.stepperBtn, { backgroundColor: cardBackground, borderColor }]}
+                      onPress={() => adjustRecipeQuantity(-0.5)}
+                    >
+                      <Ionicons name="remove" size={18} color={colors.text.primary} />
+                    </TouchableOpacity>
+                    <TextInput
+                      style={[
+                        styles.quantityInput,
+                        { backgroundColor: cardBackground, borderColor, color: colors.text.primary },
+                      ]}
+                      value={recipeQuantity}
+                      onChangeText={setRecipeQuantity}
+                      placeholder="1"
+                      placeholderTextColor={colors.text.muted}
+                      keyboardType="decimal-pad"
+                    />
+                    <TouchableOpacity
+                      style={[styles.stepperBtn, { backgroundColor: cardBackground, borderColor }]}
+                      onPress={() => adjustRecipeQuantity(0.5)}
+                    >
+                      <Ionicons name="add" size={18} color={colors.text.primary} />
+                    </TouchableOpacity>
+                    <Text style={[styles.quantityUnit, { color: colors.text.secondary }]}>
+                      {selectedRecipe.quantity}
+                    </Text>
+                  </View>
+
+                  {recipePreview ? (
+                    <View style={styles.previewMetrics}>
+                      <View style={styles.metricBlock}>
+                        <Text style={[styles.metricValue, { color: colors.text.primary }]}>{recipePreview.calories}</Text>
+                        <Text style={[styles.metricLabel, { color: colors.text.secondary }]}>Calories</Text>
+                      </View>
+                      {MACRO_CONFIG.map((macro) => (
+                        <View key={macro.key} style={styles.metricBlock}>
+                          <Text style={[styles.metricValue, { color: macro.color }]}>{recipePreview[macro.key]}g</Text>
+                          <Text style={[styles.metricLabel, { color: colors.text.secondary }]}>{macro.label}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  ) : (
+                    <Text style={[styles.helperText, { color: colors.text.secondary }]}>
+                      Enter a valid quantity greater than zero.
+                    </Text>
+                  )}
+                </View>
+              ) : null}
 
               {filteredRecipes.length ? (
                 filteredRecipes.map((recipe) => {
@@ -459,7 +795,7 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
                         styles.recipeCard,
                         {
                           backgroundColor: selected ? subtleBackground : 'transparent',
-                          borderColor: selected ? colors.text.primary : borderColor,
+                          borderColor: selected ? '#16A34A' : borderColor,
                         },
                       ]}
                       onPress={() => setSelectedRecipe(recipe)}
@@ -470,9 +806,20 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
                           <Text style={[styles.recipeName, { color: colors.text.primary }]}>{recipe.name}</Text>
                           <Text style={[styles.recipeMeta, { color: colors.text.secondary }]}>
                             {recipe.calories} cal per {recipe.quantity}
+                            {recipe.subtitle ? ` · ${recipe.subtitle}` : ''}
                           </Text>
                         </View>
-                        {selected ? <Ionicons name="checkmark-circle" size={20} color={colors.text.primary} /> : null}
+                        <View style={styles.recipeTopActions}>
+                          {recipe.isCustom ? (
+                            <TouchableOpacity
+                              onPress={() => handleDeleteCustomRecipe(recipe.id)}
+                              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                            >
+                              <Ionicons name="trash-outline" size={18} color={colors.text.muted} />
+                            </TouchableOpacity>
+                          ) : null}
+                          {selected ? <Ionicons name="checkmark-circle" size={20} color="#16A34A" /> : null}
+                        </View>
                       </View>
 
                       <View style={styles.recipeMacros}>
@@ -492,52 +839,10 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
                 <View style={[styles.emptyState, { backgroundColor: subtleBackground, borderColor }]}>
                   <Text style={[styles.emptyStateTitle, { color: colors.text.primary }]}>No recipe found</Text>
                   <Text style={[styles.emptyStateText, { color: colors.text.secondary }]}>
-                    Try another name or switch to raw materials for ingredient-level nutrition.
+                    Tap &quot;Custom&quot; above to save this meal or switch to Raw Items / Manual.
                   </Text>
                 </View>
               )}
-
-              {selectedRecipe ? (
-                <View style={[styles.previewCard, { backgroundColor: subtleBackground, borderColor }]}>
-                  <Text style={[styles.previewTitle, { color: colors.text.primary }]}>How much did you eat?</Text>
-                  <Text style={[styles.previewHint, { color: colors.text.secondary }]}>
-                    Enter how many {getRecipeUnitLabel(selectedRecipe.quantity)} you had.
-                  </Text>
-                  <View style={styles.quantityRow}>
-                    <TextInput
-                      style={[
-                        styles.quantityInput,
-                        { backgroundColor: cardBackground, borderColor, color: colors.text.primary },
-                      ]}
-                      value={recipeQuantity}
-                      onChangeText={setRecipeQuantity}
-                      placeholder="1"
-                      placeholderTextColor={colors.text.secondary}
-                      keyboardType="decimal-pad"
-                    />
-                    <Text style={[styles.quantityUnit, { color: colors.text.secondary }]}>{selectedRecipe.quantity}</Text>
-                  </View>
-
-                  {recipePreview ? (
-                    <View style={styles.previewMetrics}>
-                      <View style={styles.metricBlock}>
-                        <Text style={[styles.metricValue, { color: colors.text.primary }]}>{recipePreview.calories}</Text>
-                        <Text style={[styles.metricLabel, { color: colors.text.secondary }]}>Calories</Text>
-                      </View>
-                      {MACRO_CONFIG.map((macro) => (
-                        <View key={macro.key} style={styles.metricBlock}>
-                          <Text style={[styles.metricValue, { color: colors.text.primary }]}>{recipePreview[macro.key]}g</Text>
-                          <Text style={[styles.metricLabel, { color: colors.text.secondary }]}>{macro.label}</Text>
-                        </View>
-                      ))}
-                    </View>
-                  ) : (
-                    <Text style={[styles.helperText, { color: colors.text.secondary }]}>
-                      Enter a valid quantity greater than zero.
-                    </Text>
-                  )}
-                </View>
-              ) : null}
             </View>
           ) : null}
 
@@ -546,7 +851,7 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
               <View style={styles.sectionHeader}>
                 <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>Raw materials</Text>
                 <Text style={[styles.sectionHint, { color: colors.text.secondary }]}>
-                  Search ingredients like peanut or tofu. If we do not have it, save it once and reuse it later.
+                  Search ingredients like peanut or tofu. Type a new name to save it once and reuse anytime.
                 </Text>
               </View>
 
@@ -560,8 +865,81 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
                     setSelectedRawMaterial(null);
                   }}
                   placeholder="Search raw material"
-                  placeholderTextColor={colors.text.secondary}
+                  placeholderTextColor={colors.text.muted}
                 />
+                {rawSearchQuery ? (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setRawSearchQuery('');
+                      setSelectedRawMaterial(null);
+                    }}
+                  >
+                    <Ionicons name="close-circle" size={18} color={colors.text.muted} />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+
+              <View style={[styles.previewCard, { backgroundColor: subtleBackground, borderColor, marginBottom: 14 }]}>
+                <Text style={[styles.previewTitle, { color: colors.text.primary }]}>Weight (grams)</Text>
+                <View style={styles.quickPresetRow}>
+                  {QUICK_WEIGHTS.map((preset) => {
+                    const active = rawQuantity === preset;
+                    return (
+                      <TouchableOpacity
+                        key={preset}
+                        onPress={() => setRawQuantity(preset)}
+                        style={[
+                          styles.presetPill,
+                          {
+                            backgroundColor: active ? '#16A34A' : cardBackground,
+                            borderColor: active ? '#16A34A' : borderColor,
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.presetPillText, { color: active ? '#FFFFFF' : colors.text.primary }]}>
+                          {preset}g
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <View style={styles.quantityRow}>
+                  <TextInput
+                    style={[
+                      styles.quantityInput,
+                      { backgroundColor: cardBackground, borderColor, color: colors.text.primary },
+                    ]}
+                    value={rawQuantity}
+                    onChangeText={setRawQuantity}
+                    placeholder="25"
+                    placeholderTextColor={colors.text.muted}
+                    keyboardType="decimal-pad"
+                  />
+                  <Text style={[styles.quantityUnit, { color: colors.text.secondary }]}>grams</Text>
+                </View>
+
+                {rawPreview ? (
+                  <View style={styles.previewMetrics}>
+                    <View style={styles.metricBlock}>
+                      <Text style={[styles.metricValue, { color: colors.text.primary }]}>{rawPreview.calories}</Text>
+                      <Text style={[styles.metricLabel, { color: colors.text.secondary }]}>Calories</Text>
+                    </View>
+                    {MACRO_CONFIG.map((macro) => (
+                      <View key={macro.key} style={styles.metricBlock}>
+                        <Text style={[styles.metricValue, { color: macro.color }]}>{rawPreview[macro.key]}g</Text>
+                        <Text style={[styles.metricLabel, { color: colors.text.secondary }]}>{macro.label}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : selectedRawMaterial ? (
+                  <Text style={[styles.helperText, { color: colors.text.secondary }]}>
+                    Enter a valid weight greater than zero.
+                  </Text>
+                ) : (
+                  <Text style={[styles.helperText, { color: colors.text.secondary }]}>
+                    Select an ingredient below to preview its nutrition.
+                  </Text>
+                )}
               </View>
 
               {!!filteredRawMaterials.length && (
@@ -575,7 +953,7 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
                           styles.recipeCard,
                           {
                             backgroundColor: selected ? subtleBackground : 'transparent',
-                            borderColor: selected ? colors.text.primary : borderColor,
+                            borderColor: selected ? '#16A34A' : borderColor,
                           },
                         ]}
                         onPress={() => {
@@ -591,7 +969,17 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
                               {item.caloriesPer100g} cal per 100g
                             </Text>
                           </View>
-                          {selected ? <Ionicons name="checkmark-circle" size={20} color={colors.text.primary} /> : null}
+                          <View style={styles.recipeTopActions}>
+                            {item.isCustom ? (
+                              <TouchableOpacity
+                                onPress={() => handleDeleteCustomRaw(item.id)}
+                                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                              >
+                                <Ionicons name="trash-outline" size={18} color={colors.text.muted} />
+                              </TouchableOpacity>
+                            ) : null}
+                            {selected ? <Ionicons name="checkmark-circle" size={20} color="#16A34A" /> : null}
+                          </View>
                         </View>
 
                         <View style={styles.recipeMacros}>
@@ -610,55 +998,13 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
                 </View>
               )}
 
-              <View style={[styles.previewCard, { backgroundColor: subtleBackground, borderColor }]}>
-                <Text style={[styles.previewTitle, { color: colors.text.primary }]}>Weight</Text>
-                <Text style={[styles.previewHint, { color: colors.text.secondary }]}>
-                  Enter the ingredient weight in grams, like 10g almond or 25g peanut.
-                </Text>
-                <View style={styles.quantityRow}>
-                  <TextInput
-                    style={[
-                      styles.quantityInput,
-                      { backgroundColor: cardBackground, borderColor, color: colors.text.primary },
-                    ]}
-                    value={rawQuantity}
-                    onChangeText={setRawQuantity}
-                    placeholder="10"
-                    placeholderTextColor={colors.text.secondary}
-                    keyboardType="decimal-pad"
-                  />
-                  <Text style={[styles.quantityUnit, { color: colors.text.secondary }]}>grams</Text>
-                </View>
-
-                {rawPreview ? (
-                  <View style={styles.previewMetrics}>
-                    <View style={styles.metricBlock}>
-                      <Text style={[styles.metricValue, { color: colors.text.primary }]}>{rawPreview.calories}</Text>
-                      <Text style={[styles.metricLabel, { color: colors.text.secondary }]}>Calories</Text>
-                    </View>
-                    {MACRO_CONFIG.map((macro) => (
-                      <View key={macro.key} style={styles.metricBlock}>
-                        <Text style={[styles.metricValue, { color: colors.text.primary }]}>{rawPreview[macro.key]}g</Text>
-                        <Text style={[styles.metricLabel, { color: colors.text.secondary }]}>{macro.label}</Text>
-                      </View>
-                    ))}
-                  </View>
-                ) : selectedRawMaterial ? (
-                  <Text style={[styles.helperText, { color: colors.text.secondary }]}>
-                    Enter a valid quantity greater than zero.
-                  </Text>
-                ) : (
-                  <Text style={[styles.helperText, { color: colors.text.secondary }]}>
-                    Select an ingredient above to preview its nutrition for the entered grams.
-                  </Text>
-                )}
-              </View>
-
               {showCustomRawForm ? (
                 <View style={[styles.customRawCard, { backgroundColor: subtleBackground, borderColor }]}>
-                  <Text style={[styles.previewTitle, { color: colors.text.primary }]}>Add "{trimmedRawSearch}"</Text>
+                  <Text style={[styles.previewTitle, { color: colors.text.primary }]}>
+                    Add &quot;{trimmedRawSearch}&quot;
+                  </Text>
                   <Text style={[styles.sectionHint, { color: colors.text.secondary }]}>
-                    Enter values per 100g. We will save this raw material for future use.
+                    Enter values per 100g. Calories auto-calculate if left blank.
                   </Text>
 
                   <View style={styles.directGrid}>
@@ -681,7 +1027,7 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
                             setCustomRawInput((prev) => ({ ...prev, [field.key]: text }))
                           }
                           placeholder="0"
-                          placeholderTextColor={colors.text.secondary}
+                          placeholderTextColor={colors.text.muted}
                           keyboardType="decimal-pad"
                         />
                       </View>
@@ -696,7 +1042,7 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
                       </View>
                       {MACRO_CONFIG.map((macro) => (
                         <View key={macro.key} style={styles.metricBlock}>
-                          <Text style={[styles.metricValue, { color: colors.text.primary }]}>{customRawPreview[macro.key]}g</Text>
+                          <Text style={[styles.metricValue, { color: macro.color }]}>{customRawPreview[macro.key]}g</Text>
                           <Text style={[styles.metricLabel, { color: colors.text.secondary }]}>{macro.label}</Text>
                         </View>
                       ))}
@@ -716,44 +1062,97 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
               <View style={styles.sectionHeader}>
                 <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>Manual entry</Text>
                 <Text style={[styles.sectionHint, { color: colors.text.secondary }]}>
-                  Add only the macros you want to count right now.
+                  Name your entry and enter macros. Calories auto-calculate if left blank.
                 </Text>
               </View>
 
-              {MACRO_CONFIG.map((item) => (
-                <View key={item.key} style={[styles.directRow, { borderColor }]}>
-                  <View style={styles.directCopy}>
-                    <View style={[styles.directIcon, { backgroundColor: subtleBackground }]}>
-                      <Ionicons name={item.icon as never} size={16} color={colors.text.primary} />
-                    </View>
-                    <View>
-                      <Text style={[styles.directLabel, { color: colors.text.primary }]}>{item.label}</Text>
-                      <Text style={[styles.directHint, { color: colors.text.secondary }]}>grams</Text>
-                    </View>
+              <TextInput
+                style={[
+                  styles.searchBar,
+                  styles.customNameInput,
+                  { backgroundColor: subtleBackground, borderColor, color: colors.text.primary },
+                ]}
+                value={manualLabel}
+                onChangeText={setManualLabel}
+                placeholder="Item name (e.g., Soy Protein Shake)"
+                placeholderTextColor={colors.text.muted}
+              />
+
+              <View style={[styles.directRow, { borderColor }]}>
+                <View style={styles.directCopy}>
+                  <View style={[styles.directIcon, { backgroundColor: subtleBackground }]}>
+                    <Ionicons name="flame-outline" size={16} color={colors.primaryText} />
                   </View>
-                  <TextInput
-                    style={[
-                      styles.directInput,
-                      { backgroundColor: subtleBackground, borderColor, color: colors.text.primary },
-                    ]}
-                    value={directInput[item.key]}
-                    onChangeText={(text) => setDirectInput((prev) => ({ ...prev, [item.key]: text }))}
-                    placeholder="0"
-                    placeholderTextColor={colors.text.secondary}
-                    keyboardType="decimal-pad"
-                  />
+                  <View>
+                    <Text style={[styles.directLabel, { color: colors.text.primary }]}>Calories</Text>
+                    <Text style={[styles.directHint, { color: colors.text.secondary }]}>
+                      {directTotals.isAutoCalories ? 'auto-calculated' : 'kcal'}
+                    </Text>
+                  </View>
+                </View>
+                <TextInput
+                  style={[
+                    styles.directInput,
+                    { backgroundColor: subtleBackground, borderColor, color: colors.text.primary },
+                  ]}
+                  value={manualCalories}
+                  onChangeText={setManualCalories}
+                  placeholder={directTotals.isAutoCalories ? String(directTotals.calories) : '0'}
+                  placeholderTextColor={colors.text.muted}
+                  keyboardType="decimal-pad"
+                />
+              </View>
+
+              {MACRO_CONFIG.map((item) => (
+                <View key={item.key} style={[styles.directBlock, { borderColor }]}>
+                  <View style={styles.directRowTop}>
+                    <View style={styles.directCopy}>
+                      <View style={[styles.directIcon, { backgroundColor: `${item.color}1A` }]}>
+                        <Ionicons name={item.icon as never} size={16} color={item.color} />
+                      </View>
+                      <View>
+                        <Text style={[styles.directLabel, { color: colors.text.primary }]}>{item.label}</Text>
+                        <Text style={[styles.directHint, { color: colors.text.secondary }]}>grams</Text>
+                      </View>
+                    </View>
+                    <TextInput
+                      style={[
+                        styles.directInput,
+                        { backgroundColor: subtleBackground, borderColor, color: colors.text.primary },
+                      ]}
+                      value={directInput[item.key]}
+                      onChangeText={(text) => setDirectInput((prev) => ({ ...prev, [item.key]: text }))}
+                      placeholder="0"
+                      placeholderTextColor={colors.text.muted}
+                      keyboardType="decimal-pad"
+                    />
+                  </View>
+                  <View style={styles.quickMacroRow}>
+                    {[5, 10, 25].map((delta) => (
+                      <TouchableOpacity
+                        key={delta}
+                        onPress={() => adjustDirectMacro(item.key, delta)}
+                        style={[styles.macroQuickPill, { backgroundColor: subtleBackground, borderColor }]}
+                      >
+                        <Text style={[styles.macroQuickPillText, { color: colors.text.primary }]}>
+                          +{delta}g
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
                 </View>
               ))}
 
               <View style={[styles.previewCard, { backgroundColor: subtleBackground, borderColor }]}>
-                <Text style={[styles.previewTitle, { color: colors.text.primary }]}>Ready to add</Text>
-                <Text style={[styles.previewHint, { color: colors.text.secondary }]}>
-                  Or enter macros directly if you already know the exact values.
-                </Text>
+                <Text style={[styles.previewTitle, { color: colors.text.primary }]}>Ready to log ({mealType})</Text>
                 <View style={styles.previewMetrics}>
+                  <View style={styles.metricBlock}>
+                    <Text style={[styles.metricValue, { color: colors.text.primary }]}>{directTotals.calories}</Text>
+                    <Text style={[styles.metricLabel, { color: colors.text.secondary }]}>Calories</Text>
+                  </View>
                   {MACRO_CONFIG.map((macro) => (
                     <View key={macro.key} style={styles.metricBlock}>
-                      <Text style={[styles.metricValue, { color: colors.text.primary }]}>{directTotals[macro.key]}g</Text>
+                      <Text style={[styles.metricValue, { color: macro.color }]}>{directTotals[macro.key]}g</Text>
                       <Text style={[styles.metricLabel, { color: colors.text.secondary }]}>{macro.label}</Text>
                     </View>
                   ))}
@@ -763,7 +1162,16 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
           ) : null}
         </ScrollView>
 
-        <View style={[styles.footer, { borderTopColor: borderColor, backgroundColor: colors.background, paddingBottom: Math.max(insets.bottom, 16) }]}>
+        <View
+          style={[
+            styles.footer,
+            {
+              borderTopColor: borderColor,
+              backgroundColor: colors.background,
+              paddingBottom: Math.max(insets.bottom, 16),
+            },
+          ]}
+        >
           <TouchableOpacity
             style={[styles.secondaryButton, { backgroundColor: subtleBackground, borderColor }]}
             onPress={onClose}
@@ -775,7 +1183,7 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
             style={[
               styles.primaryButton,
               {
-                backgroundColor: colors.text.primary,
+                backgroundColor: '#16A34A',
                 opacity: primaryButtonDisabled ? 0.45 : 1,
               },
             ]}
@@ -789,7 +1197,7 @@ export function AddNutritionModal({ visible, onClose, onAddNutrition }: AddNutri
             disabled={primaryButtonDisabled}
             activeOpacity={0.88}
           >
-            <Text style={[styles.primaryButtonText, { color: colors.background }]}>{primaryButtonLabel}</Text>
+            <Text style={styles.primaryButtonText}>{primaryButtonLabel}</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -843,11 +1251,29 @@ const styles = StyleSheet.create({
     padding: 18,
   },
   sectionLabel: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.6,
-    marginBottom: 12,
+    marginBottom: 10,
+  },
+  mealTypeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  mealTypePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  mealTypeText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   modeButtons: {
     flexDirection: 'row',
@@ -860,9 +1286,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-    paddingHorizontal: 12,
+    gap: 6,
+    paddingVertical: 13,
+    paddingHorizontal: 10,
     borderRadius: 14,
     borderWidth: 1,
   },
@@ -877,6 +1303,29 @@ const styles = StyleSheet.create({
   },
   sectionHeader: {
     marginBottom: 14,
+  },
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 14,
+  },
+  sectionHeaderTextWrap: {
+    flex: 1,
+  },
+  createCustomBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  createCustomBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   sectionTitle: {
     fontSize: 18,
@@ -897,10 +1346,39 @@ const styles = StyleSheet.create({
     height: 48,
     marginBottom: 14,
   },
+  customNameInput: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
   searchInput: {
     flex: 1,
     fontSize: 15,
     fontWeight: '600',
+  },
+  saveCustomMealBtn: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#16A34A',
+    paddingVertical: 12,
+    borderRadius: 12,
+  },
+  saveCustomMealBtnText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  selectedHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  changeLink: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   recipeCard: {
     borderRadius: 16,
@@ -913,6 +1391,11 @@ const styles = StyleSheet.create({
     gap: 12,
     alignItems: 'flex-start',
     justifyContent: 'space-between',
+  },
+  recipeTopActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   recipeCopy: {
     flex: 1,
@@ -964,19 +1447,44 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     marginBottom: 10,
   },
+  quickPresetRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 10,
+  },
+  presetPill: {
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  presetPillText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
   quantityRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
-  quantityInput: {
-    width: 88,
-    height: 48,
+  stepperBtn: {
+    width: 42,
+    height: 46,
     borderRadius: 12,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    fontSize: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quantityInput: {
+    width: 78,
+    height: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    fontSize: 17,
     fontWeight: '700',
+    textAlign: 'center',
   },
   quantityUnit: {
     flex: 1,
@@ -986,11 +1494,11 @@ const styles = StyleSheet.create({
   previewMetrics: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
-    marginTop: 6,
+    gap: 12,
+    marginTop: 12,
   },
   metricBlock: {
-    minWidth: 68,
+    minWidth: 66,
   },
   metricValue: {
     fontSize: 16,
@@ -1004,6 +1512,7 @@ const styles = StyleSheet.create({
   helperText: {
     fontSize: 13,
     lineHeight: 18,
+    marginTop: 8,
   },
   rawList: {
     marginBottom: 2,
@@ -1054,6 +1563,31 @@ const styles = StyleSheet.create({
     gap: 12,
     paddingVertical: 12,
     borderBottomWidth: 1,
+  },
+  directBlock: {
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    gap: 10,
+  },
+  directRowTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  quickMacroRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  macroQuickPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  macroQuickPillText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   directCopy: {
     flexDirection: 'row',
@@ -1117,6 +1651,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryButtonText: {
+    color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '800',
   },

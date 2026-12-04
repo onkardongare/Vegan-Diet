@@ -14,11 +14,23 @@ interface NutritionBar {
 
 interface NutritionCardProps {
   calories: string;
+  caloriesProgress?: number;
   nutritionBars: NutritionBar[];
   onNutritionUpdate?: (type: string, amount: number) => void;
+  onOpenAddNutrition?: () => void;
+  onOpenHistory?: () => void;
+  onResetToday?: () => void;
 }
 
-export function NutritionCard({ calories, nutritionBars, onNutritionUpdate }: NutritionCardProps) {
+export function NutritionCard({
+  calories,
+  caloriesProgress,
+  nutritionBars,
+  onNutritionUpdate,
+  onOpenAddNutrition,
+  onOpenHistory,
+  onResetToday,
+}: NutritionCardProps) {
   const { colors, effectiveMode } = useThemeColors();
   const [showAddNutritionModal, setShowAddNutritionModal] = useState(false);
   const glowAnim = React.useRef(new Animated.Value(0)).current;
@@ -66,85 +78,153 @@ export function NutritionCard({ calories, nutritionBars, onNutritionUpdate }: Nu
     outputRange: [0.3, 0.8],
   });
 
+  const borderColor = effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.2)' : '#E5E7EB';
+  const trackBg = effectiveMode === 'dark' ? 'rgba(255, 255, 255, 0.1)' : '#E5E7EB';
+
+  const handleOpenAdd = () => {
+    if (onOpenAddNutrition) {
+      onOpenAddNutrition();
+    } else {
+      setShowAddNutritionModal(true);
+    }
+  };
+
   return (
     <View style={styles.section}>
-      <View style={[styles.nutritionCard, { backgroundColor: effectiveMode === 'dark' ? colors.card : '#FFFFFF' }]}>
+      <View
+        style={[
+          styles.nutritionCard,
+          {
+            backgroundColor: effectiveMode === 'dark' ? colors.card : '#FFFFFF',
+            borderColor,
+          },
+        ]}
+      >
         <View style={styles.nutritionHeader}>
-          <Text style={[styles.nutritionTitle, { color: colors.text.primary }]}>
-            Today's Progress
-          </Text>
+          <View style={styles.nutritionHeaderRow}>
+            <Text style={[styles.nutritionTitle, { color: colors.text.primary }]}>
+              Today&apos;s Progress
+            </Text>
+            {typeof caloriesProgress === 'number' ? (
+              <View
+                style={[
+                  styles.progressBadge,
+                  {
+                    backgroundColor:
+                      effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.16)' : 'rgba(22, 163, 74, 0.12)',
+                  },
+                ]}
+              >
+                <Text style={[styles.progressBadgeText, { color: colors.primaryText }]}>
+                  {Math.round(caloriesProgress)}% of goal
+                </Text>
+              </View>
+            ) : null}
+          </View>
           <Text style={[styles.nutritionSubtitle, { color: colors.text.secondary }]}>
             {calories}
           </Text>
         </View>
         <View style={styles.nutritionBars}>
-          {nutritionBars.map((bar, index) => (
-            <View key={index} style={styles.nutritionBar}>
-              <Text style={[styles.nutritionLabel, { color: colors.text.secondary }]}>{bar.label}</Text>
-              <View style={styles.progressBar}>
-                <View 
-                  style={[
-                    styles.progressFill, 
-                    { 
-                      width: `${(bar.current / bar.target) * 100}%`, 
-                      backgroundColor: bar.color 
-                    }
-                  ]} 
-                />
+          {nutritionBars.map((bar, index) => {
+            const pct = Math.min(100, Math.max(0, (bar.current / Math.max(1, bar.target)) * 100));
+            return (
+              <View key={index} style={styles.nutritionBar}>
+                <View style={styles.barLabelRow}>
+                  <Text style={[styles.nutritionLabel, { color: colors.text.secondary }]}>{bar.label}</Text>
+                  <Text style={[styles.nutritionValue, { color: colors.text.primary }]}>
+                    {bar.current}g / {bar.target}g
+                  </Text>
+                </View>
+                <View style={[styles.progressBar, { backgroundColor: trackBg }]}>
+                  <View
+                    style={[
+                      styles.progressFill,
+                      {
+                        width: `${pct}%`,
+                        backgroundColor: bar.color,
+                      },
+                    ]}
+                  />
+                </View>
               </View>
-              <Text style={[styles.nutritionValue, { color: colors.text.primary }]}>
-                {bar.current}g / {bar.target}g
-              </Text>
-            </View>
-          ))}
+            );
+          })}
         </View>
         
         {/* Add Nutrition Section */}
-        <View style={styles.addNutritionSection}>
-          <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
-            <TouchableOpacity 
-              onPress={() => setShowAddNutritionModal(true)}
-              onPressIn={handleAddNutritionPressIn}
-              onPressOut={handleAddNutritionPressOut}
-              activeOpacity={0.8}
-              style={styles.addNutritionContainer}
-            >
-              <View
-                style={[
-                  styles.addNutritionButtonBase,
-                  { 
-                    backgroundColor: effectiveMode === 'dark' ? colors.card : '#FFFFFF',
-                  }
-                ]}
+        <View style={[styles.addNutritionSection, { borderTopColor: borderColor }]}>
+          <View style={styles.actionRow}>
+            <Animated.View style={{ transform: [{ scale: scaleAnim }] }}>
+              <TouchableOpacity
+                onPress={handleOpenAdd}
+                onPressIn={handleAddNutritionPressIn}
+                onPressOut={handleAddNutritionPressOut}
+                activeOpacity={0.8}
+                style={styles.addNutritionContainer}
               >
-                <Animated.View 
+                <View
                   style={[
-                    styles.addNutritionGlowBorder,
-                    { 
-                      opacity: glowOpacity,
-                      shadowColor: '#3B82F6',
-                      shadowOffset: { width: 0, height: 0 },
-                      shadowOpacity: glowOpacity,
-                      shadowRadius: 8,
-                      elevation: 6,
-                    }
-                  ]} 
-                />
-                <Ionicons name="add-circle-outline" size={20} color={colors.text.secondary} />
-                <Text style={[styles.addNutritionText, { color: colors.text.secondary }]}>
-                  Add Nutrition
-                </Text>
-              </View>
-            </TouchableOpacity>
-          </Animated.View>
+                    styles.addNutritionButtonBase,
+                    {
+                      backgroundColor: effectiveMode === 'dark' ? colors.card : '#FFFFFF',
+                    },
+                  ]}
+                >
+                  <Animated.View
+                    style={[
+                      styles.addNutritionGlowBorder,
+                      {
+                        opacity: glowOpacity,
+                        shadowColor: '#3B82F6',
+                        shadowOffset: { width: 0, height: 0 },
+                        shadowOpacity: glowOpacity,
+                        shadowRadius: 8,
+                        elevation: 6,
+                      },
+                    ]}
+                  />
+                  <Ionicons name="add-circle-outline" size={20} color={colors.text.primary} />
+                  <Text style={[styles.addNutritionText, { color: colors.text.primary }]}>
+                    Add Nutrition
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            </Animated.View>
+
+            <View style={styles.secondaryActions}>
+              {onOpenHistory ? (
+                <TouchableOpacity
+                  style={[styles.resetButton, { borderColor }]}
+                  onPress={onOpenHistory}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="time-outline" size={16} color={colors.primaryText} />
+                  <Text style={[styles.resetText, { color: colors.primaryText }]}>History</Text>
+                </TouchableOpacity>
+              ) : null}
+              {onResetToday ? (
+                <TouchableOpacity
+                  style={[styles.resetButton, { borderColor }]}
+                  onPress={onResetToday}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="refresh-outline" size={16} color={colors.text.secondary} />
+                  <Text style={[styles.resetText, { color: colors.text.secondary }]}>Reset</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          </View>
         </View>
       </View>
       
-      <AddNutritionModal
-        visible={showAddNutritionModal}
-        onClose={() => setShowAddNutritionModal(false)}
-        onAddNutrition={onNutritionUpdate || (() => {})}
-      />
+      {!onOpenAddNutrition ? (
+        <AddNutritionModal
+          visible={showAddNutritionModal}
+          onClose={() => setShowAddNutritionModal(false)}
+          onAddNutrition={onNutritionUpdate || (() => {})}
+        />
+      ) : null}
     </View>
   );
 }
@@ -163,10 +243,25 @@ const styles = StyleSheet.create({
   nutritionHeader: {
     marginBottom: 16,
   },
+  nutritionHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    marginBottom: 4,
+  },
   nutritionTitle: {
     fontSize: 18,
     fontWeight: '700',
-    marginBottom: 4,
+  },
+  progressBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  progressBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   nutritionSubtitle: {
     fontSize: 14,
@@ -176,7 +271,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   nutritionBar: {
-    gap: 8,
+    gap: 6,
+  },
+  barLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   nutritionLabel: {
     fontSize: 14,
@@ -186,6 +286,7 @@ const styles = StyleSheet.create({
     height: 8,
     backgroundColor: '#E5E7EB',
     borderRadius: 4,
+    overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
@@ -200,6 +301,31 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     borderTopWidth: 1,
     borderTopColor: '#E5E7EB',
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  secondaryActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  resetButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  resetText: {
+    fontSize: 13,
+    fontWeight: '600',
   },
   addNutritionContainer: {
     alignItems: 'center',

@@ -1,8 +1,7 @@
 // src/hooks/useUserProfile.ts
 // Singleton user profile — reads/writes Realm (one record per device)
 
-import { useRealm } from '@realm/react';
-import { useQuery } from '@realm/react';
+import { useQuery, useRealm } from '@realm/react';
 import { UserProfile, GoalType, DietaryPreference } from '../db/schemas/UserProfileSchema';
 import { now } from '../utils/date';
 
@@ -22,6 +21,8 @@ export function useUserProfile() {
         dietaryPreference?: DietaryPreference;
         dailyCalorieTarget?: number;
         dailyProteinTarget?: number;
+        dailyCarbTarget?: number;
+        dailyFatTarget?: number;
     }) {
         realm.write(() => {
             if (profile) {
@@ -38,7 +39,9 @@ export function useUserProfile() {
                     goal: updates.goal ?? 'maintain',
                     dietaryPreference: updates.dietaryPreference ?? 'vegan',
                     dailyCalorieTarget: updates.dailyCalorieTarget ?? 2000,
-                    dailyProteinTarget: updates.dailyProteinTarget ?? 50,
+                    dailyProteinTarget: updates.dailyProteinTarget ?? 80,
+                    dailyCarbTarget: updates.dailyCarbTarget ?? 250,
+                    dailyFatTarget: updates.dailyFatTarget ?? 65,
                     updatedAt: now(),
                 });
             }

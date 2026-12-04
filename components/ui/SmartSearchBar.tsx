@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 interface SearchChip {
@@ -25,6 +25,7 @@ const searchChips: SearchChip[] = [
 export function SmartSearchBar({ onSearch, onChipSelect, selectedChip = 'all' }: SmartSearchBarProps) {
   const { colors, effectiveMode } = useThemeColors();
   const [searchQuery, setSearchQuery] = useState('');
+  const [showFilters, setShowFilters] = useState(true);
   const isDark = effectiveMode === 'dark';
   const hasActiveFilter = selectedChip !== 'all';
   const glowAnim = useRef(new Animated.Value(0)).current;
@@ -67,6 +68,11 @@ export function SmartSearchBar({ onSearch, onChipSelect, selectedChip = 'all' }:
     onSearch(text);
   };
 
+  const handleClearSearch = () => {
+    setSearchQuery('');
+    onSearch('');
+  };
+
   return (
     <View
       style={[
@@ -102,7 +108,7 @@ export function SmartSearchBar({ onSearch, onChipSelect, selectedChip = 'all' }:
             style={[
               styles.searchBar,
               {
-                backgroundColor: isDark ? 'rgba(22, 27, 22, 0.85)' : 'rgba(255, 255, 255, 0.88)',
+                backgroundColor: isDark ? 'rgba(22, 27, 22, 0.92)' : 'rgba(255, 255, 255, 0.96)',
                 borderColor: isDark ? 'rgba(96, 165, 250, 0.42)' : 'rgba(59, 130, 246, 0.3)',
                 shadowColor: isDark ? '#000000' : '#166534',
                 borderWidth: 2,
@@ -119,62 +125,108 @@ export function SmartSearchBar({ onSearch, onChipSelect, selectedChip = 'all' }:
                 },
               ]}
             >
-              <Ionicons name="search-outline" size={18} color={isDark ? '#86EFAC' : '#15803D'} />
+              <Ionicons name="search-outline" size={18} color={colors.primaryText} />
             </View>
             <TextInput
               style={[styles.searchInput, { color: colors.text.primary }]}
               placeholder="Search meals, ingredients..."
-              placeholderTextColor={colors.text.secondary}
+              placeholderTextColor={colors.text.muted}
               value={searchQuery}
               onChangeText={handleSearchChange}
+              returnKeyType="search"
             />
-            <TouchableOpacity
-              style={[
-                styles.searchButton,
-                {
-                  backgroundColor: isDark ? 'rgba(34, 197, 94, 0.18)' : 'rgba(34, 197, 94, 0.12)',
-                  borderColor: isDark ? 'rgba(34, 197, 94, 0.3)' : 'rgba(34, 197, 94, 0.2)',
-                  borderWidth: 0.5,
-                },
-              ]}
-            >
-              <Ionicons name="mic-outline" size={20} color={isDark ? '#86EFAC' : '#15803D'} />
-            </TouchableOpacity>
+            {searchQuery.length > 0 ? (
+              <TouchableOpacity
+                style={[
+                  styles.searchButton,
+                  {
+                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
+                    borderColor: 'transparent',
+                  },
+                ]}
+                onPress={handleClearSearch}
+                accessibilityLabel="Clear search"
+              >
+                <Ionicons name="close" size={17} color={colors.text.secondary} />
+              </TouchableOpacity>
+            ) : null}
           </View>
         </View>
         
-        {/* Filter Button in Same Row */}
+        {/* Filter Toggle Button */}
         <TouchableOpacity
           style={[
             styles.inlineFilterButton,
             {
               backgroundColor: hasActiveFilter
                 ? isDark
-                  ? 'rgba(255, 255, 255, 0.08)'
-                  : 'rgba(255, 255, 255, 0.92)'
+                  ? 'rgba(34, 197, 94, 0.22)'
+                  : 'rgba(22, 163, 74, 0.14)'
                 : isDark
                   ? 'rgba(22, 27, 22, 0.9)'
-                  : 'rgba(255, 255, 255, 0.92)',
+                  : 'rgba(255, 255, 255, 0.96)',
               borderColor: hasActiveFilter
-                ? isDark
-                  ? 'rgba(255, 255, 255, 0.18)'
-                  : 'rgba(17, 24, 39, 0.12)'
+                ? colors.primary
                 : isDark
-                  ? 'rgba(255, 255, 255, 0.12)'
-                  : 'rgba(17, 24, 39, 0.08)',
+                  ? 'rgba(255, 255, 255, 0.14)'
+                  : 'rgba(17, 24, 39, 0.1)',
               shadowColor: '#000000',
             },
           ]}
-          onPress={() => onChipSelect(selectedChip === 'all' ? 'protein' : 'all')}
+          onPress={() => setShowFilters((prev) => !prev)}
           activeOpacity={0.82}
+          accessibilityLabel="Toggle filter chips"
         >
           <Ionicons
             name={hasActiveFilter ? 'options' : 'funnel-outline'}
             size={20}
-            color={isDark ? 'rgba(255, 255, 255, 0.88)' : 'rgba(17, 24, 39, 0.82)'}
+            color={hasActiveFilter ? colors.primaryText : colors.text.primary}
           />
         </TouchableOpacity>
       </View>
+
+      {showFilters ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsScroll}
+        >
+          {searchChips.map((chip) => {
+            const active = selectedChip === chip.id;
+            return (
+              <TouchableOpacity
+                key={chip.id}
+                onPress={() => onChipSelect(chip.id)}
+                activeOpacity={0.8}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: active
+                      ? '#16A34A'
+                      : isDark
+                        ? 'rgba(255, 255, 255, 0.06)'
+                        : '#FFFFFF',
+                    borderColor: active
+                      ? '#16A34A'
+                      : isDark
+                        ? 'rgba(255, 255, 255, 0.12)'
+                        : '#E5E7EB',
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    { color: active ? '#FFFFFF' : colors.text.secondary },
+                  ]}
+                >
+                  {chip.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      ) : null}
     </View>
   );
 }
@@ -285,5 +337,19 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.12,
     shadowRadius: 14,
     elevation: 6,
+  },
+  chipsScroll: {
+    paddingTop: 10,
+    gap: 8,
+  },
+  chip: {
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+  },
+  chipText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

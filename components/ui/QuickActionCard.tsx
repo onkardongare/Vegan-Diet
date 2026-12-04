@@ -1,10 +1,12 @@
-import React from 'react';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 interface QuickActionCardProps {
-  icon: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  iconColor?: string;
   title: string;
   subtitle: string;
   width: number;
@@ -14,6 +16,7 @@ interface QuickActionCardProps {
 
 export function QuickActionCard({
   icon,
+  iconColor,
   title,
   subtitle,
   width,
@@ -21,6 +24,7 @@ export function QuickActionCard({
   onPress,
 }: QuickActionCardProps) {
   const { colors } = useThemeColors();
+  const accent = iconColor ?? colors.primaryText;
 
   return (
     <TouchableOpacity
@@ -29,8 +33,8 @@ export function QuickActionCard({
         {
           width,
           backgroundColor: effectiveMode === 'dark' ? colors.card : '#ffffff',
-          borderColor: effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.18)' : 'rgba(34, 197, 94, 0.24)',
-          shadowOpacity: effectiveMode === 'dark' ? 0.28 : 0.16,
+          borderColor: effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.22)' : 'rgba(34, 197, 94, 0.28)',
+          shadowOpacity: effectiveMode === 'dark' ? 0.28 : 0.14,
         },
       ]}
       accessibilityRole="button"
@@ -49,7 +53,9 @@ export function QuickActionCard({
         end={{ x: 1, y: 1 }}
         style={styles.gradient}
       >
-        <Text style={styles.icon}>{icon}</Text>
+        <View style={[styles.iconBadge, { backgroundColor: `${accent}1F` }]}>
+          <Ionicons name={icon} size={20} color={accent} />
+        </View>
         <Text style={[styles.title, { color: colors.text.primary }]} numberOfLines={2}>
           {title}
         </Text>
@@ -57,7 +63,7 @@ export function QuickActionCard({
           {subtitle}
         </Text>
         <View style={styles.footer}>
-          <Text style={styles.link}>Start</Text>
+          <Text style={[styles.link, { color: colors.primaryText }]}>Open</Text>
         </View>
       </LinearGradient>
     </TouchableOpacity>
@@ -69,40 +75,44 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 12 },
-    shadowRadius: 20,
-    elevation: 8,
+    shadowOffset: { width: 0, height: 10 },
+    shadowRadius: 18,
+    elevation: 6,
     overflow: 'hidden',
   },
   gradient: {
-    minHeight: 108,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
+    minHeight: 132,
+    paddingVertical: 14,
+    paddingHorizontal: 12,
   },
-  icon: {
-    fontSize: 18,
-    marginBottom: 6,
+  iconBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
   },
   title: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '800',
-    lineHeight: 17,
+    lineHeight: 20,
     marginBottom: 4,
   },
   subtitle: {
-    fontSize: 10,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 17,
     fontWeight: '500',
     flex: 1,
   },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 8,
+    gap: 4,
+    marginTop: 10,
   },
   link: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: '700',
-    color: '#22C55E',
   },
 });

@@ -18,7 +18,7 @@ const TAB_CONFIG: {
     iconActive: IoniconsName;
 }[] = [
         { name: 'index', title: 'Home', icon: 'leaf-outline', iconActive: 'leaf' },
-        { name: 'plan', title: 'My Plan', icon: 'calendar-outline', iconActive: 'calendar' },
+        { name: 'plan', title: 'My Diet', icon: 'nutrition-outline', iconActive: 'nutrition' },
         { name: 'favorites', title: 'Saved', icon: 'bookmark-outline', iconActive: 'bookmark' },
         { name: 'profile', title: 'Profile', icon: 'person-outline', iconActive: 'person' },
     ];

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
 interface QuickAction {
@@ -14,44 +14,57 @@ interface QuickAction {
 
 interface DietQuickActionsProps {
   actions: QuickAction[];
+  activeActionId?: string;
   onActionPress: (actionId: string) => void;
 }
 
-export function DietQuickActions({ actions, onActionPress }: DietQuickActionsProps) {
+export function DietQuickActions({ actions, activeActionId, onActionPress }: DietQuickActionsProps) {
   const { colors, effectiveMode } = useThemeColors();
+  const { width } = useWindowDimensions();
+  const cardWidth = (width - 24 - 10) / 2;
 
   return (
     <View style={styles.section}>
       <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>Quick Actions</Text>
       <View style={styles.quickActionsGrid}>
-        {actions.map((action) => (
-          <TouchableOpacity
-            key={action.id}
-            style={[
-              styles.quickActionCard,
-              {
-                backgroundColor: effectiveMode === 'dark' ? colors.card : '#FFFFFF',
-                borderColor: effectiveMode === 'dark' ? '#2A2E2A' : '#E5E7EB',
-              },
-            ]}
-            onPress={() => onActionPress(action.id)}
-          >
-            <LinearGradient
-              colors={[action.color + '20', action.color + '10']}
-              style={styles.quickActionGradient}
+        {actions.map((action) => {
+          const isActive = activeActionId === action.id;
+          return (
+            <TouchableOpacity
+              key={action.id}
+              activeOpacity={0.85}
+              style={[
+                styles.quickActionCard,
+                {
+                  width: cardWidth,
+                  backgroundColor: effectiveMode === 'dark' ? colors.card : '#FFFFFF',
+                  borderColor: isActive
+                    ? action.color
+                    : effectiveMode === 'dark'
+                      ? 'rgba(255,255,255,0.1)'
+                      : '#E5E7EB',
+                  borderWidth: isActive ? 1.5 : 1,
+                },
+              ]}
+              onPress={() => onActionPress(action.id)}
             >
-              <View style={[styles.quickActionIcon, { backgroundColor: action.color + '20' }]}>
-                <Ionicons name={action.icon as any} size={24} color={action.color} />
-              </View>
-              <Text style={[styles.quickActionTitle, { color: colors.text.primary }]}>
-                {action.title}
-              </Text>
-              <Text style={[styles.quickActionSubtitle, { color: colors.text.secondary }]}>
-                {action.subtitle}
-              </Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        ))}
+              <LinearGradient
+                colors={[action.color + '20', action.color + '0D']}
+                style={styles.quickActionGradient}
+              >
+                <View style={[styles.quickActionIcon, { backgroundColor: action.color + '24' }]}>
+                  <Ionicons name={action.icon as any} size={20} color={action.color} />
+                </View>
+                <Text style={[styles.quickActionTitle, { color: colors.text.primary }]}>
+                  {action.title}
+                </Text>
+                <Text style={[styles.quickActionSubtitle, { color: colors.text.secondary }]}>
+                  {action.subtitle}
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          );
+        })}
       </View>
     </View>
   );
@@ -72,24 +85,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    gap: 8,
+    rowGap: 10,
   },
   quickActionCard: {
-    width: '48%',
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: 16,
     overflow: 'hidden',
-    marginBottom: 8,
   },
   quickActionGradient: {
-    padding: 12,
-    minHeight: 90,
+    padding: 13,
+    minHeight: 104,
     justifyContent: 'space-between',
   },
   quickActionIcon: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
@@ -100,7 +110,7 @@ const styles = StyleSheet.create({
     marginBottom: 3,
   },
   quickActionSubtitle: {
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 12,
+    lineHeight: 16,
   },
 });

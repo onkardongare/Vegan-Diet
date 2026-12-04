@@ -5,15 +5,19 @@ import Realm from 'realm';
 import { IBaseSchema } from './BaseSchema';
 
 export type MealType = 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack';
+export type MealSource = 'recipe' | 'raw' | 'manual' | 'pantry';
 
 export interface IMealLog extends IBaseSchema {
-    date: string;         // 'YYYY-MM-DD' — used as group key for daily views
-    recipeId: string;     // references Recipe._id
+    date: string;         // 'YYYY-MM-DD' (local date) — used as group key for daily views
+    recipeId: string;     // references Recipe._id or 'manual' / 'raw'
     recipeTitle: string;  // denormalized for offline display without join
     mealType: MealType;
-    calories: number;
-    protein: number;
+    calories: number;     // per serving
+    protein: number;      // grams per serving
+    carbs: number;        // grams per serving
+    fats: number;         // grams per serving
     servings: number;
+    source: MealSource;
 }
 
 export class MealLog extends Realm.Object<MealLog> implements IMealLog {
@@ -24,7 +28,10 @@ export class MealLog extends Realm.Object<MealLog> implements IMealLog {
     mealType!: MealType;
     calories!: number;
     protein!: number;
+    carbs!: number;
+    fats!: number;
     servings!: number;
+    source!: MealSource;
     createdAt!: Date;
     updatedAt!: Date;
     isSynced!: boolean;
@@ -38,9 +45,12 @@ export class MealLog extends Realm.Object<MealLog> implements IMealLog {
             recipeId: 'string',
             recipeTitle: 'string',
             mealType: { type: 'string', default: 'Lunch' },
-            calories: { type: 'int', default: 0 },
-            protein: { type: 'int', default: 0 },
-            servings: { type: 'int', default: 1 },
+            calories: { type: 'double', default: 0 },
+            protein: { type: 'double', default: 0 },
+            carbs: { type: 'double', default: 0 },
+            fats: { type: 'double', default: 0 },
+            servings: { type: 'double', default: 1 },
+            source: { type: 'string', default: 'recipe' },
             createdAt: 'date',
             updatedAt: 'date',
             isSynced: { type: 'bool', default: false },

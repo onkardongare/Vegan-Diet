@@ -27,7 +27,7 @@ const SIDEBAR_WIDTH = 308;
 
 const MENU_ITEMS = [
   { label: 'Home', route: '/(tabs)', icon: 'leaf-outline' },
-  { label: 'My Plan', route: '/(tabs)/plan', icon: 'calendar-outline' },
+  { label: 'My Diet', route: '/(tabs)/plan', icon: 'nutrition-outline' },
   { label: 'Saved Recipes', route: '/(tabs)/favorites', icon: 'bookmark-outline' },
   { label: 'Profile', route: '/(tabs)/profile', icon: 'person-outline' },
 ] as const;

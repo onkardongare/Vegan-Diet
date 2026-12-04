@@ -1,7 +1,7 @@
 // components/ui/RecipeCard.tsx
 // Ultra-compact recipe card for optimized horizontal scrolling
 
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
@@ -10,6 +10,7 @@ import { useThemeColors } from '../../hooks/useThemeColors';
 
 interface RecipeCardProps {
   symbol: string;
+  icon?: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
   title: string;
   time: string;
   calories: string;
@@ -21,6 +22,7 @@ interface RecipeCardProps {
 
 export function RecipeCard({ 
   symbol,
+  icon,
   title, 
   time, 
   calories, 
@@ -29,7 +31,7 @@ export function RecipeCard({
   difficulty,
   onPress 
 }: RecipeCardProps) {
-  const { effectiveMode } = useThemeColors();
+  const { colors, effectiveMode } = useThemeColors();
   const scaleAnim = React.useRef(new Animated.Value(1)).current;
   const bookmarkAnim = React.useRef(new Animated.Value(1)).current;
   
@@ -79,7 +81,11 @@ export function RecipeCard({
       style={[
         styles.container,
         dimensions,
-        { transform: [{ scale: scaleAnim }] }
+        {
+          backgroundColor: effectiveMode === 'dark' ? colors.card : '#ffffff',
+          borderColor: effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.22)' : 'rgba(34, 197, 94, 0.24)',
+          transform: [{ scale: scaleAnim }],
+        },
       ]}
     >
       <TouchableOpacity
@@ -91,9 +97,9 @@ export function RecipeCard({
       >
         {/* Image Section */}
         <View style={styles.imageSection}>
-          <IllustrationTile symbol={symbol} style={StyleSheet.absoluteFill} />
+          <IllustrationTile symbol={symbol} icon={icon} style={StyleSheet.absoluteFill} />
           <LinearGradient
-            colors={['transparent', 'rgba(0,0,0,0.8)']}
+            colors={['transparent', 'rgba(0,0,0,0.45)']}
             style={styles.imageGradient}
             start={{ x: 0, y: 0 }}
             end={{ x: 0, y: 1 }}
@@ -106,7 +112,7 @@ export function RecipeCard({
                 styles.difficultyBadge,
                 {
                   backgroundColor:
-                    difficulty === 'Easy' ? '#22C55E' : difficulty === 'Medium' ? '#eab308' : '#ef4444',
+                    difficulty === 'Easy' ? '#16A34A' : difficulty === 'Medium' ? '#D97706' : '#DC2626',
                 },
               ]}
             >
@@ -117,7 +123,7 @@ export function RecipeCard({
           {/* Top-right rating */}
           {rating && (
             <View style={styles.ratingContainer}>
-              <Ionicons name="star" size={10} color="#fbbf24" />
+              <Ionicons name="star" size={11} color="#fbbf24" />
               <Text style={styles.ratingText}>{rating}</Text>
             </View>
           )}
@@ -125,26 +131,33 @@ export function RecipeCard({
 
         {/* Content Section */}
         <View style={styles.content}>
-          <Text style={styles.title} numberOfLines={2}>{title}</Text>
+          <Text style={[styles.title, { color: colors.text.primary }]} numberOfLines={2}>
+            {title}
+          </Text>
           <View style={styles.metadata}>
             <View style={styles.metaItem}>
-              <Ionicons name="time-outline" size={10} color="#9ca3af" />
-              <Text style={styles.metaText}>{time}</Text>
+              <Ionicons name="time-outline" size={12} color={colors.text.secondary} />
+              <Text style={[styles.metaText, { color: colors.text.secondary }]}>{time}</Text>
             </View>
             <View style={styles.metaItem}>
-              <Ionicons name="flame-outline" size={10} color="#9ca3af" />
-              <Text style={styles.metaText}>{calories}</Text>
+              <Ionicons name="flame-outline" size={12} color={colors.text.secondary} />
+              <Text style={[styles.metaText, { color: colors.text.secondary }]}>{calories}</Text>
             </View>
           </View>
         </View>
 
         {/* Bookmark Button */}
         <TouchableOpacity 
-          style={[styles.bookmarkButton, { backgroundColor: effectiveMode === 'dark' ? 'rgba(34, 197, 94, 0.25)' : 'rgba(34, 197, 94, 0.16)' }]}
+          style={[
+            styles.bookmarkButton,
+            {
+              backgroundColor: effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.2)' : 'rgba(22, 163, 74, 0.12)',
+            },
+          ]}
           onPress={handleBookmarkPress}
         >
           <Animated.View style={{ transform: [{ scale: bookmarkAnim }] }}>
-            <Ionicons name="bookmark-outline" size={12} color="#f9fafb" />
+            <Ionicons name="bookmark-outline" size={13} color={colors.primaryText} />
           </Animated.View>
         </TouchableOpacity>
       </TouchableOpacity>
@@ -159,9 +172,9 @@ const styles = StyleSheet.create({
     marginRight: 14,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.16,
     shadowRadius: 14,
-    elevation: 8,
+    elevation: 6,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(34, 197, 94, 0.18)',
@@ -172,7 +185,7 @@ const styles = StyleSheet.create({
   },
   imageSection: {
     position: 'relative',
-    height: 120,
+    height: 118,
     overflow: 'hidden',
   },
   imageGradient: {
@@ -180,19 +193,19 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    height: '50%',
+    height: '45%',
   },
   difficultyBadge: {
     position: 'absolute',
     top: 8,
     left: 8,
-    paddingHorizontal: 7,
+    paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
   },
   difficultyText: {
-    fontSize: 9,
-    fontWeight: '600',
+    fontSize: 10,
+    fontWeight: '700',
     color: '#ffffff',
   },
   ratingContainer: {
@@ -201,27 +214,27 @@ const styles = StyleSheet.create({
     right: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.62)',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
+    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
     borderRadius: 8,
-    gap: 1,
+    gap: 3,
   },
   ratingText: {
-    fontSize: 9,
-    fontWeight: '600',
-    color: '#fbbf24',
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#FDE68A',
   },
   content: {
-    padding: 10,
+    padding: 11,
+    paddingRight: 34,
     flex: 1,
   },
   title: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#f9fafb',
+    fontSize: 14,
+    fontWeight: '800',
     marginBottom: 6,
-    lineHeight: 17,
+    lineHeight: 18,
   },
   metadata: {
     flexDirection: 'row',
@@ -230,20 +243,19 @@ const styles = StyleSheet.create({
   metaItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: 3,
   },
   metaText: {
-    fontSize: 10,
-    color: '#9ca3af',
-    fontWeight: '500',
+    fontSize: 11,
+    fontWeight: '600',
   },
   bookmarkButton: {
     position: 'absolute',
-    bottom: 8,
-    right: 8,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    bottom: 10,
+    right: 10,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },

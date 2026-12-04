@@ -6,15 +6,16 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 // Light theme colors
 const LightColors = {
     primary: '#22C55E',
+    primaryText: '#15803D',
     secondary: '#eab308',
     accent: '#84cc16',
     background: '#f9fafb',
     surface: '#ffffff',
     card: '#ffffff',
     text: {
-        primary: '#111827',
-        secondary: '#6b7280',
-        muted: '#9ca3af',
+        primary: '#0F172A',
+        secondary: '#374151',
+        muted: '#4B5563',
         inverse: '#ffffff',
     },
     border: '#e5e7eb',
@@ -32,15 +33,16 @@ const LightColors = {
 // Dark theme colors
 const DarkColors = {
     primary: '#22C55E',
+    primaryText: '#4ADE80',
     secondary: '#eab308',
     accent: '#84cc16',
     background: '#0B0F0C',
     surface: '#161B16',
     card: '#161B16',
     text: {
-        primary: '#f9fafb',
-        secondary: '#9ca3af',
-        muted: '#6b7280',
+        primary: '#F9FAFB',
+        secondary: '#D1D5DB',
+        muted: '#9CA3AF',
         inverse: '#111827',
     },
     border: '#2a3428',

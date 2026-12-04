@@ -1,10 +1,12 @@
+import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { QuickActionCard } from './QuickActionCard';
 
 interface QuickAction {
-  icon: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  iconColor?: string;
   title: string;
   subtitle: string;
   route: string;
@@ -20,7 +22,7 @@ export function QuickActions({ actions, effectiveMode, onActionPress }: QuickAct
   const { colors } = useThemeColors();
   const { width: screenWidth } = useWindowDimensions();
   
-  const QUICK_ACTION_GAP = 8;
+  const QUICK_ACTION_GAP = 10;
   const SECTION_HORIZONTAL_PADDING = 12;
   const QUICK_ACTION_CARD_WIDTH = (screenWidth - SECTION_HORIZONTAL_PADDING * 2 - QUICK_ACTION_GAP) / 2;
 
@@ -32,6 +34,7 @@ export function QuickActions({ actions, effectiveMode, onActionPress }: QuickAct
           <QuickActionCard
             key={action.title}
             icon={action.icon}
+            iconColor={action.iconColor}
             title={action.title}
             subtitle={action.subtitle}
             width={QUICK_ACTION_CARD_WIDTH}

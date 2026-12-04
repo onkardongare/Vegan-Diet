@@ -1,13 +1,17 @@
 // components/ui/StatCard.tsx
 // Ultra-compact stat card for optimized horizontal scrolling
 
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import React from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useThemeColors } from '../../hooks/useThemeColors';
 
+type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
+
 interface StatCardProps {
-  icon: string;
+  icon: IoniconsName;
+  iconColor?: string;
   value: string;
   label: string;
   bgColor?: string;
@@ -16,9 +20,10 @@ interface StatCardProps {
   onPress?: () => void;
 }
 
-export function StatCard({ icon, value, label, bgColor, trend, trendValue, onPress }: StatCardProps) {
+export function StatCard({ icon, iconColor, value, label, bgColor, trend, trendValue, onPress }: StatCardProps) {
   const { colors, effectiveMode } = useThemeColors();
   const scaleAnim = React.useRef(new Animated.Value(1)).current;
+  const accent = iconColor ?? colors.primaryText;
   
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
@@ -45,9 +50,23 @@ export function StatCard({ icon, value, label, bgColor, trend, trendValue, onPre
 
   const containerColors = {
     backgroundColor: bgColor ?? (effectiveMode === 'dark' ? colors.card : '#ffffff'),
-    borderColor: effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.18)' : 'rgba(34, 197, 94, 0.24)',
+    borderColor: effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.22)' : 'rgba(34, 197, 94, 0.28)',
     shadowOpacity: effectiveMode === 'dark' ? 0.28 : 0.16,
   } as const;
+
+  const trendTextColor =
+    trend === 'up'
+      ? colors.primaryText
+      : trend === 'down'
+        ? effectiveMode === 'dark' ? '#F87171' : '#DC2626'
+        : colors.text.secondary;
+
+  const trendBgColor =
+    trend === 'up'
+      ? effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.16)' : 'rgba(22, 163, 74, 0.12)'
+      : trend === 'down'
+        ? 'rgba(239, 68, 68, 0.14)'
+        : effectiveMode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)';
   
   return (
     <Animated.View 
@@ -67,24 +86,21 @@ export function StatCard({ icon, value, label, bgColor, trend, trendValue, onPre
           end={{ x: 1, y: 1 }}
         >
           <View style={styles.content}>
-            <Text style={[styles.icon, { color: colors.primary }]}>{icon}</Text>
+            <View style={[styles.iconBadge, { backgroundColor: `${accent}1F` }]}>
+              <Ionicons name={icon} size={18} color={accent} />
+            </View>
             <Text style={[styles.value, { color: colors.text.primary }]}>{value}</Text>
-            <Text style={[styles.label, { color: colors.text.secondary }]}>{label}</Text>
+            <Text style={[styles.label, { color: colors.text.secondary }]} numberOfLines={1}>
+              {label}
+            </Text>
             {trend && trendValue && (
-              <View style={[
-                styles.trendContainer,
-                { backgroundColor: trend === 'up' ? colors.primary + '26' :
-                               trend === 'down' ? '#ef444426' :
-                               colors.text.secondary + '26' }
-              ]}>
-                <Text style={[
-                  styles.trendValue,
-                  { color: trend === 'up' ? colors.primary :
-                          trend === 'down' ? '#ef4444' :
-                          colors.text.secondary }
-                ]}>
-                  {trend === 'up' ? '↑' : trend === 'down' ? '↓' : '→'} {trendValue}
-                </Text>
+              <View style={[styles.trendContainer, { backgroundColor: trendBgColor }]}>
+                <Ionicons
+                  name={trend === 'up' ? 'arrow-up' : trend === 'down' ? 'arrow-down' : 'remove'}
+                  size={10}
+                  color={trendTextColor}
+                />
+                <Text style={[styles.trendValue, { color: trendTextColor }]}>{trendValue}</Text>
               </View>
             )}
           </View>
@@ -96,8 +112,8 @@ export function StatCard({ icon, value, label, bgColor, trend, trendValue, onPre
 
 const styles = StyleSheet.create({
   container: {
-    width: 116,
-    borderRadius: 16,
+    width: 128,
+    borderRadius: 18,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.16,
@@ -106,13 +122,13 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(34, 197, 94, 0.24)',
-    marginRight: 6,
+    marginRight: 8,
     backgroundColor: '#ffffff',
   },
   gradient: {
-    height: 120,
+    minHeight: 136,
     paddingVertical: 12,
-    paddingHorizontal: 9,
+    paddingHorizontal: 10,
     position: 'relative',
   },
   content: {
@@ -121,30 +137,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     zIndex: 2,
   },
-  icon: {
-    fontSize: 17,
-    marginBottom: 3,
-    textAlign: 'center',
+  iconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
   },
   value: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '800',
     marginBottom: 2,
     textAlign: 'center',
   },
   label: {
-    fontSize: 9,
+    fontSize: 11,
     fontWeight: '600',
     textAlign: 'center',
   },
   trendContainer: {
-    paddingHorizontal: 4,
-    paddingVertical: 2,
-    borderRadius: 8,
-    marginTop: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 999,
+    marginTop: 6,
   },
   trendValue: {
-    fontSize: 8,
-    fontWeight: '600',
+    fontSize: 10,
+    fontWeight: '700',
   },
 });

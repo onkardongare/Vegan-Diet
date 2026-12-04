@@ -17,20 +17,24 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Navbar } from '../../components/ui/Navbar';
-import { useTheme, useThemeColors } from '../../hooks';
+import { useImpactMetrics, useTheme, useThemeColors } from '../../hooks';
 
 const { width: screenWidth } = Dimensions.get('window');
 
+type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
+
 type ImpactStat = {
   id: string;
-  icon: string;
+  icon: IoniconsName;
+  iconColor: string;
   value: string;
   label: string;
 };
 
 type Achievement = {
   id: string;
-  icon: string;
+  icon: IoniconsName;
+  iconColor: string;
   title: string;
   description: string;
   earned: boolean;
@@ -88,7 +92,9 @@ function ImpactStatCard({ stat }: ImpactStatCardProps) {
           end={{ x: 1, y: 1 }}
         />
         <View style={styles.statContent}>
-          <Text style={[styles.statIcon, { color: colors.primary }]}>{stat.icon}</Text>
+          <View style={[styles.statIconBadge, { backgroundColor: `${stat.iconColor}1F` }]}>
+            <Ionicons name={stat.icon} size={20} color={stat.iconColor} />
+          </View>
           <Text style={[styles.statValue, { color: colors.text.primary }]}>{stat.value}</Text>
           <Text style={[styles.statLabel, { color: colors.text.secondary }]}>{stat.label}</Text>
         </View>
@@ -104,6 +110,7 @@ type AchievementBadgeProps = {
 
 function AchievementBadge({ achievement }: AchievementBadgeProps) {
   const scaleAnim = React.useRef(new Animated.Value(1)).current;
+  const { colors, effectiveMode } = useThemeColors();
 
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
@@ -128,8 +135,10 @@ function AchievementBadge({ achievement }: AchievementBadgeProps) {
       style={[
         styles.achievementBadge,
         {
+          backgroundColor: colors.surface,
+          borderColor: effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.24)' : 'rgba(22, 163, 74, 0.24)',
           transform: [{ scale: scaleAnim }],
-          opacity: achievement.earned ? 1 : 0.7,
+          opacity: achievement.earned ? 1 : 0.85,
         },
       ]}
     >
@@ -140,17 +149,17 @@ function AchievementBadge({ achievement }: AchievementBadgeProps) {
         activeOpacity={1}
       >
         <View style={styles.badgeContent}>
-          <View style={styles.badgeIconContainer}>
-            <Text style={styles.badgeIcon}>{achievement.icon}</Text>
+          <View style={[styles.badgeIconContainer, { backgroundColor: `${achievement.iconColor}1A` }]}>
+            <Ionicons name={achievement.icon} size={22} color={achievement.iconColor} />
             {achievement.earned && (
-              <View style={styles.checkCircle}>
+              <View style={[styles.checkCircle, { borderColor: colors.surface }]}>
                 <Ionicons name="checkmark" size={12} color="#ffffff" />
               </View>
             )}
           </View>
           <View style={styles.badgeText}>
-            <Text style={styles.badgeTitle}>{achievement.title}</Text>
-            <Text style={styles.badgeDescription}>{achievement.description}</Text>
+            <Text style={[styles.badgeTitle, { color: colors.text.primary }]}>{achievement.title}</Text>
+            <Text style={[styles.badgeDescription, { color: colors.text.secondary }]}>{achievement.description}</Text>
             {achievement.progress && achievement.total && (
               <View style={styles.progressContainer}>
                 <View style={styles.progressBar}>
@@ -158,7 +167,7 @@ function AchievementBadge({ achievement }: AchievementBadgeProps) {
                     style={[styles.progressFill, { width: `${(achievement.progress / achievement.total) * 100}%` }]}
                   />
                 </View>
-                <Text style={styles.progressText}>
+                <Text style={[styles.progressText, { color: colors.text.secondary }]}>
                   {achievement.progress}/{achievement.total} days
                 </Text>
               </View>
@@ -172,50 +181,58 @@ function AchievementBadge({ achievement }: AchievementBadgeProps) {
 
 export default function ProfileScreen() {
   const { colors, effectiveMode, mode, isDark, setDark, setLight, setSystem } = useTheme();
+  const impact = useImpactMetrics();
   const [notifications, setNotifications] = useState(true);
   const insets = useSafeAreaInsets();
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : 0);
   
   const bottomPad = insets.bottom + 120 + 20;
 
-  // Impact stats for 2x2 grid - more meaningful and accurate metrics
+  // Impact stats driven by user's logged meal progress
   const impactStats: ImpactStat[] = [
-    { id: '1', icon: '🐰', value: '156', label: 'Animals Saved' },
-    { id: '2', icon: '💧', value: '45k', label: 'Gallons Saved' },
-    { id: '3', icon: '🌍', value: '892', label: 'CO₂ lbs Reduced' },
-    { id: '4', icon: '🌱', value: '342', label: 'Plant-Based Meals' },
+    { id: '1', icon: 'heart', iconColor: '#E11D48', value: String(impact.animalsSaved), label: 'Animals Saved' },
+    { id: '2', icon: 'water', iconColor: '#0284C7', value: impact.gallonsFormatted, label: 'Gallons Saved' },
+    { id: '3', icon: 'earth', iconColor: '#059669', value: String(impact.co2LbsReduced), label: 'CO₂ lbs Reduced' },
+    { id: '4', icon: 'leaf', iconColor: '#16A34A', value: String(impact.plantMeals), label: 'Plant-Based Meals' },
   ];
 
-  // Achievement badges with progress
+  // Achievement badges with live progress
   const achievements: Achievement[] = [
     {
       id: '1',
-      icon: '🌱',
+      icon: 'leaf',
+      iconColor: '#16A34A',
       title: 'Consistency Starter',
-      description: 'Completed 7 days of mindful plant-powered choices',
-      earned: true,
+      description: 'Complete 7 days of mindful plant-powered choices',
+      earned: impact.streakDays >= 7,
+      ...(impact.streakDays < 7 ? { progress: impact.streakDays, total: 7 } : {}),
     },
     {
       id: '2',
-      icon: '🐄',
+      icon: 'shield-checkmark',
+      iconColor: '#0EA5E9',
       title: 'Animal Protector',
-      description: 'Helped protect animals through consistent choices',
-      earned: true,
+      description: 'Save 5 animal lives through consistent plant-based meals',
+      earned: impact.animalsSaved >= 5,
+      ...(impact.animalsSaved < 5 ? { progress: Math.min(5, Math.floor(impact.animalsSaved)), total: 5 } : {}),
     },
     {
       id: '3',
-      icon: '🌍',
+      icon: 'earth',
+      iconColor: '#059669',
       title: 'Earth Saver',
-      description: 'Reduced 10kg of CO₂ emissions',
-      earned: true,
+      description: 'Reduce 22 lbs (10kg) of CO₂ emissions',
+      earned: impact.co2LbsReduced >= 22,
+      ...(impact.co2LbsReduced < 22 ? { progress: Math.min(22, impact.co2LbsReduced), total: 22 } : {}),
     },
     {
       id: '4',
-      icon: '⚡',
+      icon: 'flash',
+      iconColor: '#D97706',
       title: 'Community Spark',
-      description: '30 days of momentum and sharing - coming soon!',
-      earned: false,
-      progress: 12,
+      description: 'Reach a 30-day momentum streak',
+      earned: impact.streakDays >= 30,
+      progress: Math.min(30, impact.streakDays),
       total: 30,
     },
   ];
@@ -272,8 +289,8 @@ export default function ProfileScreen() {
           <Text style={[styles.profileName, { color: colors.text.primary }]}>Onkar</Text>
           <Text style={[styles.profileSubtitle, { color: colors.text.secondary }]}>Living vegan and helping others start</Text>
           <TouchableOpacity style={styles.editButton}>
-            <Ionicons name="create-outline" size={16} color="#22C55E" />
-            <Text style={styles.editButtonText}>Edit Profile</Text>
+            <Ionicons name="create-outline" size={16} color={colors.primaryText} />
+            <Text style={[styles.editButtonText, { color: colors.primaryText }]}>Edit Profile</Text>
           </TouchableOpacity>
         </View>
 
@@ -302,10 +319,18 @@ export default function ProfileScreen() {
           <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>Settings</Text>
           
           <View style={styles.settingsList}>
-            <View style={styles.settingItem}>
+            <View
+              style={[
+                styles.settingItem,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.16)' : 'rgba(22, 163, 74, 0.16)',
+                },
+              ]}
+            >
               <View style={styles.settingLeft}>
-                <Ionicons name="notifications-outline" size={20} color="#9ca3af" />
-                <Text style={styles.settingText}>Notifications</Text>
+                <Ionicons name="notifications-outline" size={20} color={colors.text.secondary} />
+                <Text style={[styles.settingText, { color: colors.text.primary }]}>Notifications</Text>
               </View>
               <TouchableOpacity
                 style={styles.switch}
@@ -326,10 +351,18 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.settingItem}>
+            <View
+              style={[
+                styles.settingItem,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.16)' : 'rgba(22, 163, 74, 0.16)',
+                },
+              ]}
+            >
               <View style={styles.settingLeft}>
-                <Ionicons name="moon-outline" size={20} color="#9ca3af" />
-                <Text style={styles.settingText}>Theme Mode</Text>
+                <Ionicons name="moon-outline" size={20} color={colors.text.secondary} />
+                <Text style={[styles.settingText, { color: colors.text.primary }]}>Theme Mode</Text>
               </View>
               <TouchableOpacity
                 style={styles.switch}
@@ -350,28 +383,54 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity style={styles.settingItem}>
+            <TouchableOpacity
+              style={[
+                styles.settingItem,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.16)' : 'rgba(22, 163, 74, 0.16)',
+                },
+              ]}
+            >
               <View style={styles.settingLeft}>
-                <Ionicons name="desktop-outline" size={20} color="#9ca3af" />
-                <Text style={styles.settingText}>Current: {mode === 'system' ? 'System' : mode.charAt(0).toUpperCase() + mode.slice(1)}</Text>
+                <Ionicons name="desktop-outline" size={20} color={colors.text.secondary} />
+                <Text style={[styles.settingText, { color: colors.text.primary }]}>
+                  Current: {mode === 'system' ? 'System' : mode.charAt(0).toUpperCase() + mode.slice(1)}
+                </Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color="#6b7280" />
+              <Ionicons name="chevron-forward" size={20} color={colors.text.muted} />
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.settingItem}>
+            <TouchableOpacity
+              style={[
+                styles.settingItem,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.16)' : 'rgba(22, 163, 74, 0.16)',
+                },
+              ]}
+            >
               <View style={styles.settingLeft}>
-                <Ionicons name="settings-outline" size={20} color="#9ca3af" />
-                <Text style={styles.settingText}>App Settings</Text>
+                <Ionicons name="settings-outline" size={20} color={colors.text.secondary} />
+                <Text style={[styles.settingText, { color: colors.text.primary }]}>App Settings</Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color="#6b7280" />
+              <Ionicons name="chevron-forward" size={20} color={colors.text.muted} />
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.settingItem}>
+            <TouchableOpacity
+              style={[
+                styles.settingItem,
+                {
+                  backgroundColor: colors.surface,
+                  borderColor: effectiveMode === 'dark' ? 'rgba(74, 222, 128, 0.16)' : 'rgba(22, 163, 74, 0.16)',
+                },
+              ]}
+            >
               <View style={styles.settingLeft}>
-                <Ionicons name="information-circle-outline" size={20} color="#9ca3af" />
-                <Text style={styles.settingText}>About App</Text>
+                <Ionicons name="information-circle-outline" size={20} color={colors.text.secondary} />
+                <Text style={[styles.settingText, { color: colors.text.primary }]}>About App</Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color="#6b7280" />
+              <Ionicons name="chevron-forward" size={20} color={colors.text.muted} />
             </TouchableOpacity>
           </View>
         </View>
@@ -502,8 +561,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     zIndex: 1,
   },
-  statIcon: {
-    fontSize: 24,
+  statIconBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 8,
   },
   statValue: {
@@ -550,14 +613,11 @@ const styles = StyleSheet.create({
   badgeIconContainer: {
     width: 50,
     height: 50,
-    borderRadius: 25,
+    borderRadius: 16,
     backgroundColor: 'rgba(34, 197, 94, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
     position: 'relative',
-  },
-  badgeIcon: {
-    fontSize: 24,
   },
   checkCircle: {
     position: 'absolute',

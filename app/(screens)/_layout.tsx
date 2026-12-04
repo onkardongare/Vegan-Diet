@@ -25,31 +25,19 @@ export default function ScreensLayout() {
             }}
         >
             <Stack.Screen
-                name="TheUntoldStory"
-                options={{
-                    headerShown: false
-                }}
-            />
-            <Stack.Screen
                 name="ScanHistory"
                 options={{
                     headerShown: false
                 }}
             />
             <Stack.Screen
-                name="RealityArticle"
+                name="NutritionHistory"
                 options={{
                     headerShown: false
                 }}
             />
             <Stack.Screen
                 name="TasteMatch"
-                options={{
-                    headerShown: false
-                }}
-            />
-            <Stack.Screen
-                name="MotivationalStories"
                 options={{
                     headerShown: false
                 }}

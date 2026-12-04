@@ -15,6 +15,8 @@ export interface IUserProfile {
     dietaryPreference: DietaryPreference;
     dailyCalorieTarget: number;
     dailyProteinTarget: number;
+    dailyCarbTarget: number;
+    dailyFatTarget: number;
     updatedAt: Date;
 }
 
@@ -27,6 +29,8 @@ export class UserProfile extends Realm.Object<UserProfile> implements IUserProfi
     dietaryPreference!: DietaryPreference;
     dailyCalorieTarget!: number;
     dailyProteinTarget!: number;
+    dailyCarbTarget!: number;
+    dailyFatTarget!: number;
     updatedAt!: Date;
 
     // Singleton key — always one record per device
@@ -43,7 +47,9 @@ export class UserProfile extends Realm.Object<UserProfile> implements IUserProfi
             goal: { type: 'string', default: 'maintain' },
             dietaryPreference: { type: 'string', default: 'vegan' },
             dailyCalorieTarget: { type: 'int', default: 2000 },
-            dailyProteinTarget: { type: 'int', default: 50 },
+            dailyProteinTarget: { type: 'int', default: 80 },
+            dailyCarbTarget: { type: 'int', default: 250 },
+            dailyFatTarget: { type: 'int', default: 65 },
             updatedAt: 'date',
         },
     };

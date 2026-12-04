@@ -17,7 +17,7 @@ export {
 
 // Types
 export type { IRecipe, RecipeCategory } from './schemas/RecipeSchema';
-export type { IMealLog, MealType } from './schemas/MealLogSchema';
+export type { IMealLog, MealType, MealSource } from './schemas/MealLogSchema';
 export type { IUserProfile, GoalType, DietaryPreference } from './schemas/UserProfileSchema';
 export type { IBaseSchema } from './schemas/BaseSchema';
 export type {

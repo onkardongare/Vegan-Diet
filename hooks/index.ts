@@ -4,7 +4,8 @@
 export { useTheme } from './useTheme';
 export { useThemeColors } from './useThemeColors';
 export { useItems } from './useItems';
-export { useMealLog } from './useMealLog';
+export { useMealLog, getDefaultMealType } from './useMealLog';
+export { useImpactMetrics } from './useImpactMetrics';
 export { useNetInfo } from './useNetInfo';
 export { useRecipes } from './useRecipes';
 export { useSync } from './useSync';

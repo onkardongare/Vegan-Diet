@@ -14,42 +14,105 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  useWindowDimensions,
   View
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from 'react-redux';
-import {
-  getMotivationalStoryForScan,
-  type MotivationalStory
-} from '../(screens)/motivationalStoriesData';
 import { AmbientBackground } from '../../components/ui/AmbientBackground';
 import { QuickActions } from '../../components/ui/QuickActions';
-import { RecipeCard } from '../../components/ui/RecipeCard';
 import { useSidebar } from '../../components/ui/SidebarProvider';
 import { StatCard } from '../../components/ui/StatCard';
-import { SwipeStories } from '../../components/ui/SwipeStories';
 import { TipCard } from '../../components/ui/TipCard';
+import { useImpactMetrics } from '../../hooks/useImpactMetrics';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { useUserProfile } from '../../hooks/useUserProfile';
 import type { AppDispatch, RootState } from '../../store';
 import { addScanHistoryEntry, loadScanHistory, type ScanMode } from '../../store/slices/scanHistorySlice';
 import { toggleTheme } from '../../store/slices/themeSlice';
 
+type ScanContextStory = {
+  id: string;
+  title: string;
+  hook: string;
+  body: string;
+  footer: string;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+  accent: string;
+  relatedModes: ScanMode[];
+};
+
+const SCAN_CONTEXT_STORIES: ScanContextStory[] = [
+  {
+    id: 'dairy-separation',
+    title: 'Milk Starts With Separation',
+    hook: 'Rani the cow called for her calf for days after he was taken away.',
+    body: 'The milk in a daily cup of tea exists because that bond was broken first.',
+    footer: 'A small swap to plant milk removes demand for that cycle.',
+    icon: 'leaf-outline',
+    accent: '#0F766E',
+    relatedModes: ['barcode', 'ingredients'],
+  },
+  {
+    id: 'broiler-countdown',
+    title: 'A 45-Day Life',
+    hook: 'A broiler chicken can spend roughly 45 days growing inside an industrial shed before slaughter.',
+    body: 'The meal may last ten minutes, but the animal had no chance to live naturally.',
+    footer: 'Choosing one plant-based meal changes what that demand rewards.',
+    icon: 'nutrition-outline',
+    accent: '#B45309',
+    relatedModes: ['meal', 'ingredients'],
+  },
+  {
+    id: 'leather-finish',
+    title: 'Behind the Leather Shine',
+    hook: 'Leather looks premium in-store because the hardest parts of the process happened out of sight.',
+    body: 'Before the polished finish, there is slaughter, chemical treatment, and waste handling.',
+    footer: 'Materials can look refined without carrying that cost.',
+    icon: 'bag-handle-outline',
+    accent: '#7C2D12',
+    relatedModes: ['barcode', 'ingredients'],
+  },
+  {
+    id: 'egg-industry',
+    title: 'Before the Carton',
+    hook: 'In industrial egg systems, life is sorted by commercial value from day one.',
+    body: 'The final product looks ordinary, but the process behind it is highly controlled and disposable.',
+    footer: 'Plant alternatives reduce demand for that system, not just the shelf item.',
+    icon: 'restaurant-outline',
+    accent: '#A16207',
+    relatedModes: ['barcode', 'meal'],
+  },
+  {
+    id: 'hidden-ingredient',
+    title: 'Small Label, Big Story',
+    hook: 'A tiny ingredient line can hide milk solids, gelatin, or animal-based additives.',
+    body: 'The label may be brief, but the supply chain behind those words is not.',
+    footer: 'Scanning before buying turns a quick habit into a clear boundary.',
+    icon: 'pricetag-outline',
+    accent: '#1D4ED8',
+    relatedModes: ['ingredients', 'barcode'],
+  },
+];
+
+function getScanContextStory(mode: ScanMode): ScanContextStory {
+  const matchingStories = SCAN_CONTEXT_STORIES.filter((story) => story.relatedModes.includes(mode));
+  return matchingStories[Math.floor(Math.random() * matchingStories.length)] ?? SCAN_CONTEXT_STORIES[0];
+}
+
 export default function HomeScreen() {
   const { colors, effectiveMode } = useThemeColors();
   const { profile } = useUserProfile();
+  const impact = useImpactMetrics();
   const displayName = profile?.name.trim();
   const { openSidebar } = useSidebar();
   const router = useRouter();
-  const { width: screenWidth } = useWindowDimensions();
   const dispatch = useDispatch<AppDispatch>();
   const [language, setLanguage] = useState<'EN' | 'HI'>('EN');
   const [currentTipIndex, setCurrentTipIndex] = useState(0);
   const [scanModalVisible, setScanModalVisible] = useState(false);
   const [scanStoryVisible, setScanStoryVisible] = useState(false);
   const [isLaunchingCamera, setIsLaunchingCamera] = useState(false);
-  const [latestScanStory, setLatestScanStory] = useState<MotivationalStory | null>(null);
+  const [latestScanStory, setLatestScanStory] = useState<ScanContextStory | null>(null);
   const lastScan = useSelector((state: RootState) => state.scanHistory.items[0] ?? null);
   const insets = useSafeAreaInsets();
   const topInset = Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : 0);
@@ -69,88 +132,47 @@ export default function HomeScreen() {
     "You're part of a global movement that's saving 1 billion animals yearly."
   ];
 
-  const featuredRecipes = [
-    {
-      id: '1',
-      title: 'Creamy Herbed Pasta',
-      time: '25 min',
-      calories: '320 cal',
-      symbol: '🍝',
-      rating: 4.8,
-      difficulty: 'Easy',
-    },
-    {
-      id: '2',
-      title: 'Buddha Bowl',
-      time: '30 min',
-      calories: '380 cal',
-      symbol: '🥗',
-      rating: 4.6,
-      difficulty: 'Medium',
-    },
-    {
-      id: '3',
-      title: 'Smoky Bean Tacos',
-      time: '20 min',
-      calories: '280 cal',
-      symbol: '🌮',
-      rating: 4.9,
-      difficulty: 'Easy',
-    },
-  ];
-
-  
-  const renderFeaturedRecipe = (item: any) => (
-    <RecipeCard
-      key={item.id}
-      symbol={item.symbol}
-      title={item.name || item.title}
-      time={item.time}
-      calories={item.calories}
-      size="medium"
-      rating={item.rating}
-      difficulty={item.difficulty}
-      onPress={() => console.log('Recipe pressed:', item.id)}
-    />
-  );
-
   const scanOptions: { id: ScanMode; title: string; subtitle: string; icon: React.ComponentProps<typeof Ionicons>['name']; }[] = [
     { id: 'barcode', title: 'Scan Barcode', subtitle: 'Best for packaged products and quick lookup.', icon: 'barcode-outline' },
     { id: 'meal', title: 'Scan Meal', subtitle: 'Capture a plate to estimate what you are eating.', icon: 'restaurant-outline' },
     { id: 'ingredients', title: 'Scan Ingredients', subtitle: 'Read ingredient lists before you buy.', icon: 'list-outline' },
   ];
 
-  const quickActions = [
+  const quickActions: {
+    icon: React.ComponentProps<typeof Ionicons>['name'];
+    iconColor: string;
+    title: string;
+    subtitle: string;
+    route: string;
+  }[] = [
     {
-      icon: '🍛',
+      icon: 'swap-horizontal',
+      iconColor: '#D97706',
       title: 'Taste Match',
       subtitle: 'Swap favorite dishes without losing familiar taste',
       route: '/(screens)/TasteMatch' as const,
     },
     {
-      icon: '👟',
+      icon: 'fitness',
+      iconColor: '#0284C7',
       title: 'Exercises',
       subtitle: 'Explore gentle mobility, cardio, and strength exercises',
       route: '/(screens)/Exercises' as const,
     },
     {
-      icon: '🧠',
+      icon: 'bulb',
+      iconColor: '#7C3AED',
       title: 'Change Minds',
       subtitle: 'Psychology, arguments, and motivation for going vegan',
       route: '/(screens)/ChangeMinds' as const,
     },
     {
-      icon: '⚖️',
+      icon: 'shield-checkmark',
+      iconColor: '#16A34A',
       title: 'Animal Laws',
       subtitle: 'Know rights, illegal cruelty, and laws that protect animals',
       route: '/(screens)/SaveAnimals' as const,
     },
-    {
-      icon: '📖',
-      title: 'The Untold Story',
-      subtitle: 'Reality check behind your daily milk',
-      route: '/(screens)/TheUntoldStory' as const,
-    }
   ];
 
   React.useEffect(() => {
@@ -177,7 +199,7 @@ export default function HomeScreen() {
 
       if (!result.canceled && result.assets?.[0]?.uri) {
         await dispatch(addScanHistoryEntry({ mode, uri: result.assets[0].uri })).unwrap();
-        setLatestScanStory(getMotivationalStoryForScan(mode));
+        setLatestScanStory(getScanContextStory(mode));
         setScanStoryVisible(true);
       }
     } catch {
@@ -246,7 +268,7 @@ export default function HomeScreen() {
             onPress={() => setLanguage((prev) => (prev === 'EN' ? 'HI' : 'EN'))}
             activeOpacity={0.8}
           >
-            <Text style={styles.langText}>{language}</Text>
+            <Text style={[styles.langText, { color: colors.primaryText }]}>{language}</Text>
           </TouchableOpacity>
         </View>
 
@@ -268,13 +290,21 @@ export default function HomeScreen() {
           />
           <View style={styles.heroContent}>
             <Text style={[styles.greeting, { color: colors.text.primary }]}>
-              {displayName ? `Hello, ${displayName} 🌱` : 'Hello 🌱'}
+              {displayName ? `Hello, ${displayName}` : 'Hello'}
             </Text>
-            <Text style={[styles.motivation, { color: colors.text.secondary }]}>Build healthy habits and inspire others, one meal at a time.</Text>
-            <View style={styles.streakChip}>
-              <Text style={styles.streakIcon}>🔥</Text>
-              <Text style={styles.streakText}>12 Day Momentum</Text>
-            </View>
+            <Text style={[styles.motivation, { color: colors.text.secondary }]}>
+              Build healthy habits and inspire others, one meal at a time.
+            </Text>
+            <TouchableOpacity
+              style={styles.streakChip}
+              activeOpacity={0.85}
+              onPress={() => router.push('/(tabs)/plan')}
+            >
+              <Ionicons name="flame" size={14} color={colors.primaryText} />
+              <Text style={[styles.streakText, { color: colors.primaryText }]}>
+                {impact.streakDays > 0 ? `${impact.streakDays} Day Momentum` : 'Start Your Streak'}
+              </Text>
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -286,10 +316,42 @@ export default function HomeScreen() {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.impactScrollList}
           >
-            <StatCard icon="🔥" value="156" label="Animals Saved" trend="up" trendValue="+23 this month" />
-            <StatCard icon="💧" value="45k" label="Gallons Saved" trend="up" trendValue="+18%" />
-            <StatCard icon="🌍" value="892" label="CO₂ lbs Reduced" trend="up" trendValue="+34 lbs" />
-            <StatCard icon="🌱" value="342" label="Plant-Based Meals" trend="up" trendValue="+28 days" />
+            <StatCard
+              icon="heart"
+              iconColor="#E11D48"
+              value={String(impact.animalsSaved)}
+              label="Animals Saved"
+              trend={impact.animalsToday > 0 ? 'up' : 'neutral'}
+              trendValue={impact.animalsToday > 0 ? `+${impact.animalsToday} today` : 'Log a meal'}
+              onPress={() => router.push('/(tabs)/plan')}
+            />
+            <StatCard
+              icon="water"
+              iconColor="#0284C7"
+              value={impact.gallonsFormatted}
+              label="Gallons Saved"
+              trend={impact.gallonsToday > 0 ? 'up' : 'neutral'}
+              trendValue={impact.gallonsToday > 0 ? `+${impact.gallonsTodayFormatted} today` : '0 today'}
+              onPress={() => router.push('/(tabs)/plan')}
+            />
+            <StatCard
+              icon="earth"
+              iconColor="#059669"
+              value={String(impact.co2LbsReduced)}
+              label="CO₂ lbs Reduced"
+              trend={impact.co2TodayLbs > 0 ? 'up' : 'neutral'}
+              trendValue={impact.co2TodayLbs > 0 ? `+${impact.co2TodayLbs} lbs today` : '0 lbs today'}
+              onPress={() => router.push('/(tabs)/plan')}
+            />
+            <StatCard
+              icon="leaf"
+              iconColor="#16A34A"
+              value={String(impact.plantMeals)}
+              label="Plant-Based Meals"
+              trend={impact.plantMealsToday > 0 ? 'up' : 'neutral'}
+              trendValue={impact.plantMealsToday > 0 ? `+${impact.plantMealsToday} today` : '0 today'}
+              onPress={() => router.push('/(tabs)/plan')}
+            />
           </ScrollView>
         </View>
 
@@ -299,25 +361,11 @@ export default function HomeScreen() {
           onActionPress={(route) => router.push(route as any)}
         />
 
-        <SwipeStories effectiveMode={effectiveMode} />
-
-        {/* Featured Recipes Section */}
-        <View style={styles.ultraCompactSection}>
-          <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>Featured Recipes</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.horizontalList}
-          >
-            {featuredRecipes.map((item) => renderFeaturedRecipe(item))}
-          </ScrollView>
-        </View>
-
         {/* Daily Motivation Section */}
         <View style={styles.ultraCompactSection}>
           <Text style={[styles.sectionTitle, { color: colors.text.primary }]}>Daily Inspiration</Text>
           <TipCard
-            icon="💡"
+            icon="sparkles"
             tip={dailyTips[currentTipIndex]}
             onPress={() => setCurrentTipIndex((prev) => (prev + 1) % dailyTips.length)}
           />
@@ -432,8 +480,8 @@ export default function HomeScreen() {
           >
             <View style={styles.scanResultHeader}>
               <View style={styles.scanResultBadge}>
-                <Ionicons name="scan-outline" size={16} color="#22C55E" />
-                <Text style={styles.scanResultBadgeText}>After Scan Result</Text>
+                <Ionicons name="scan-outline" size={16} color={colors.primaryText} />
+                <Text style={[styles.scanResultBadgeText, { color: colors.primaryText }]}>After Scan Result</Text>
               </View>
               <TouchableOpacity activeOpacity={0.8} onPress={() => setScanStoryVisible(false)}>
                 <Ionicons name="close" size={18} color={colors.text.primary} />
@@ -456,7 +504,9 @@ export default function HomeScreen() {
                 ]}
               >
                 <View style={styles.scanStoryHeader}>
-                  <Text style={styles.scanStoryEmoji}>{latestScanStory.emoji}</Text>
+                  <View style={[styles.scanStoryIconBadge, { backgroundColor: `${latestScanStory.accent}1A` }]}>
+                    <Ionicons name={latestScanStory.icon} size={18} color={latestScanStory.accent} />
+                  </View>
                   <Text style={[styles.scanStoryTag, { color: latestScanStory.accent }]}>{latestScanStory.title}</Text>
                 </View>
                 <Text style={[styles.scanStoryHook, { color: colors.text.primary }]}>{latestScanStory.hook}</Text>
@@ -472,16 +522,6 @@ export default function HomeScreen() {
                 onPress={() => setScanStoryVisible(false)}
               >
                 <Text style={[styles.secondaryActionText, { color: colors.text.primary }]}>Close</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.primaryActionButton}
-                activeOpacity={0.85}
-                onPress={() => {
-                  setScanStoryVisible(false);
-                  router.push('/(screens)/MotivationalStories');
-                }}
-              >
-                <Text style={styles.primaryActionText}>More stories</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -536,9 +576,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   langText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#22C55E',
+    fontSize: 13,
+    fontWeight: '800',
   },
   // Welcoming Hero Section
   heroSection: {
@@ -568,36 +607,30 @@ const styles = StyleSheet.create({
   greeting: {
     fontSize: 28,
     fontWeight: '800',
-    color: '#f9fafb',
     marginBottom: 6,
     lineHeight: 36,
   },
   motivation: {
     fontSize: 15,
     fontWeight: '500',
-    color: '#9ca3af',
-    lineHeight: 20,
+    lineHeight: 22,
     marginBottom: 12,
   },
   streakChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(34, 197, 94, 0.15)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    gap: 6,
+    backgroundColor: 'rgba(34, 197, 94, 0.14)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: 'rgba(34, 197, 94, 0.3)',
     alignSelf: 'flex-start',
   },
-  streakIcon: {
-    fontSize: 13,
-    marginRight: 5,
-  },
   streakText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#22C55E',
+    fontSize: 13,
+    fontWeight: '700',
   },
   // Ultra-compact Sections with minimal spacing
   ultraCompactSection: {
@@ -630,11 +663,6 @@ const styles = StyleSheet.create({
     paddingRight: 12,
     paddingVertical: 2,
     gap: 0,
-  },
-  // Lists with ultra-tight spacing
-  horizontalList: {
-    paddingLeft: 0,
-    paddingRight: 8,
   },
   quickActionsGrid: {
     flexDirection: 'row',
@@ -896,8 +924,12 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 12,
   },
-  scanStoryEmoji: {
-    fontSize: 22,
+  scanStoryIconBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   scanStoryTag: {
     fontSize: 13,
@@ -937,18 +969,5 @@ const styles = StyleSheet.create({
   secondaryActionText: {
     fontSize: 14,
     fontWeight: '700',
-  },
-  primaryActionButton: {
-    flex: 1,
-    borderRadius: 16,
-    paddingVertical: 13,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#22C55E',
-  },
-  primaryActionText: {
-    color: '#ffffff',
-    fontSize: 14,
-    fontWeight: '800',
   },
 });
